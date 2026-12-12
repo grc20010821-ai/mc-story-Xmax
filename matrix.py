@@ -31,7 +31,7 @@ import urllib.parse
 from typing import Any
 
 from pipeline.audio_mix import build_master_audio
-from pipeline.render_video import render_short_video
+from pipeline.render_video import render_short_video, render_stills_only
 from pipeline.tts_align import synthesize_story_voice
 
 PROJECT_ROOT = pathlib.Path(__file__).resolve().parent
@@ -65,27 +65,27 @@ def write_publish_kit(track: dict[str, Any], channel: dict[str, Any], duration_s
     }
     (out_dir / "publish_kit.json").write_text(json.dumps(kit_json, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    md = f"""# 发布工具包 (Publish Kit) — {channel['name']} (`{channel['id']}`)
+    md = f"""# Publish Kit — {channel['name']} (`{channel['id']}`)
 
-- **适用平台**：{platforms}
-- **语种**：`{channel['language']}`
-- **成片时长**：`{duration_s:.1f}s`
-- **成片路径**：`{(out_dir / 'final_short.mp4').relative_to(PROJECT_ROOT)}`
-- **竖屏封面**：`{(out_dir / 'cover.jpg').relative_to(PROJECT_ROOT)}`
+- **Platforms**: {platforms}
+- **Language**: `{channel['language']}`
+- **Duration**: `{duration_s:.1f}s`
+- **Video**: `{(out_dir / 'final_short.mp4').relative_to(PROJECT_ROOT)}`
+- **Cover**: `{(out_dir / 'cover.jpg').relative_to(PROJECT_ROOT)}`
 
-## 1. 推荐标题（直接复制）
+## 1. Title
 ```text
 {title}
 ```
 
-## 2. 视频简介与标签（直接复制）
+## 2. Description & Hashtags
 ```text
 {desc}
 
 {tags}
 ```
 
-## 3. 置顶互动评论（提升算法互动率权重）
+## 3. Pinned Comment (Boosts Retention & Comments)
 ```text
 {pinned}
 ```
@@ -100,6 +100,7 @@ def run_single_render(
     channel_id: str,
     quality: str = "pro",
     force: bool = True,
+    stills_only: bool = False,
 ) -> dict[str, Any]:
     channels = load_channels()
     if channel_id not in channels:
@@ -111,32 +112,23 @@ def run_single_render(
     slug = story.get("slug") or story_path.stem
     tracks = story.get("tracks") or {}
     if lang not in tracks:
-        raise ValueError(
-            f"Story '{slug}' does not have a '{lang}' language track yet (available: {', '.join(tracks.keys())}). "
-            f"Ask your AI assistant in Antigravity/Claude Code to add the '{lang}' track!"
-        )
+        raise ValueError(f"Story '{slug}' has no '{lang}' track (available: {', '.join(tracks.keys())}).")
 
     track = tracks[lang]
     out_dir = OUTPUT_DIR / slug / channel_id
     final_mp4 = out_dir / "final_short.mp4"
-    if final_mp4.exists() and not force:
+    if final_mp4.exists() and not force and not stills_only:
         print(f"[skip] {slug} -> {channel_id} already exists at {final_mp4}")
-        return {
-            "slug": slug,
-            "channel_id": channel_id,
-            "language": lang,
-            "status": "skipped_existing",
-            "video": str(final_mp4.relative_to(PROJECT_ROOT)),
-        }
+        return {"slug": slug, "channel_id": channel_id, "status": "skipped_existing", "video": str(final_mp4.relative_to(PROJECT_ROOT))}
 
     work_dir = out_dir / "_work"
     work_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"\n============================================================")
-    print(f"🎬 [1/4] TTS & Word Alignment: {slug} -> {channel['name']} ({lang})")
+    print(f"🎬 [1/4] Continuous English Voice & Cue Alignment: {slug} -> {channel['name']}")
     print(f"============================================================")
-    voice_wav, total_dur, timed_beats, timed_words = synthesize_story_voice(track["beats"], channel, work_dir)
-    print(f"  [voice] Duration: {total_dur:.2f}s | Beats: {len(timed_beats)} | Caption tokens: {len(timed_words)}")
+    voice_wav, total_dur, timed_beats, timed_words = synthesize_story_voice(track, channel, work_dir)
+    print(f"  [voice] Duration: {total_dur:.2f}s | Rapid Beats: {len(timed_beats)} (avg {total_dur / max(1, len(timed_beats)):.2f}s/beat) | Words: {len(timed_words)}")
 
     print(f"🎵 [2/4] Procedural Score, Beat SFX & -14 LUFS Sidechain Mix")
     master_wav = build_master_audio(voice_wav, timed_beats, channel, work_dir)
@@ -144,6 +136,7 @@ def run_single_render(
     job_payload = {
         "slug": slug,
         "world_set": story.get("world_set", "city_street"),
+        "custom_props": story.get("custom_props") or [],
         "channel": channel,
         "cast": story.get("cast") or {},
         "duration": total_dur,
@@ -154,9 +147,22 @@ def run_single_render(
     job_path = out_dir / "render_job.json"
     job_path.write_text(json.dumps(job_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    print(f"🎥 [3/4] 2.5D/3D WebGL2 Headless Render (quality={quality})")
     accent_hex = (channel.get("brand") or {}).get("caption_accent", "#ffd400")
     hook_title = track.get("cover_hook") or track.get("title") or slug
+
+    if stills_only:
+        print(f"📸 [3/4] Instant 12-Panel Storyboard QA Stills (quality={quality})")
+        arts = render_stills_only(PROJECT_ROOT, job_path, out_dir, hook_title, accent_hex, count=12, quality=quality)
+        return {
+            "slug": slug,
+            "channel_id": channel_id,
+            "duration": total_dur,
+            "beats": len(timed_beats),
+            "cover": arts["cover"].relative_to(PROJECT_ROOT).as_posix(),
+            "qa_sheet": arts["qa_sheet"].relative_to(PROJECT_ROOT).as_posix(),
+        }
+
+    print(f"🎥 [3/4] Cinema 2.5D/3D GLB + PostProcessing Render (quality={quality})")
     artifacts = render_short_video(
         project_root=PROJECT_ROOT,
         job_json_path=job_path,
@@ -176,6 +182,7 @@ def run_single_render(
         "channel_name": channel["name"],
         "language": lang,
         "duration": total_dur,
+        "beats": len(timed_beats),
         "title": track.get("title", ""),
         "video": artifacts["video"].relative_to(PROJECT_ROOT).as_posix(),
         "cover": artifacts["cover"].relative_to(PROJECT_ROOT).as_posix(),
@@ -393,32 +400,41 @@ def cmd_studio(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stills(args: argparse.Namespace) -> int:
+    res = run_single_render(pathlib.Path(args.story), args.channel, quality=args.quality, force=True, stills_only=True)
+    print("\n📸 Stills QA Complete:")
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
 def build_cli() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="mc-story-Xmax: 2.5D/3D RicksClips-Style Matrix Video Factory")
+    p = argparse.ArgumentParser(description="mc-story-Xmax v2: Cinema A+B English RicksClips-Style Shorts Factory")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    sp_ch = sub.add_parser("channels", help="List all configured matrix channels")
+    sp_ch = sub.add_parser("channels", help="List all configured English channels")
     sp_ch.set_defaults(func=cmd_channels)
 
-    sp_r = sub.add_parser("render", help="Render a single Short for one channel")
+    sp_st = sub.add_parser("stills", help="Instant 4-second 12-panel storyboard QA stills before full render")
+    sp_st.add_argument("--story", required=True, help="Path to story JSON")
+    sp_st.add_argument("--channel", default="us_paradox_lab", help="Channel ID from config/channels.json")
+    sp_st.add_argument("--quality", choices=["pro", "standard", "draft"], default="standard")
+    sp_st.set_defaults(func=cmd_stills)
+
+    sp_r = sub.add_parser("render", help="Render a full cinema-grade English Short")
     sp_r.add_argument("--story", required=True, help="Path to story JSON (e.g. stories/spike_steering_paradox.json)")
-    sp_r.add_argument("--channel", default="us_paradox_main", help="Channel ID from config/channels.json")
+    sp_r.add_argument("--channel", default="us_paradox_lab", help="Channel ID from config/channels.json")
     sp_r.add_argument("--quality", choices=["pro", "standard", "draft"], default="pro")
     sp_r.set_defaults(func=cmd_render)
 
-    sp_f = sub.add_parser("fission", help="One-click multi-language matrix fission across channels")
+    sp_f = sub.add_parser("fission", help="Render across selected English niche channels")
     sp_f.add_argument("--story", required=True, help="Path to story JSON")
-    sp_f.add_argument(
-        "--channels",
-        default="all",
-        help="Comma-separated channel IDs or 'all' (default: all channels matching available language tracks)",
-    )
+    sp_f.add_argument("--channels", default="us_paradox_lab", help="Comma-separated channel IDs or 'all'")
     sp_f.add_argument("--quality", choices=["pro", "standard", "draft"], default="pro")
     sp_f.set_defaults(func=cmd_fission)
 
     sp_b = sub.add_parser("batch", help="Batch-render all story files in a directory")
     sp_b.add_argument("--dir", default="stories", help="Directory containing story JSON files")
-    sp_b.add_argument("--channels", default="all", help="Comma-separated channel IDs or 'all'")
+    sp_b.add_argument("--channels", default="us_paradox_lab", help="Comma-separated channel IDs or 'all'")
     sp_b.add_argument("--quality", choices=["pro", "standard", "draft"], default="pro")
     sp_b.add_argument("--force", action="store_true", help="Re-render even if final_short.mp4 already exists")
     sp_b.set_defaults(func=cmd_batch)

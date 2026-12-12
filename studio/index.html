@@ -90,42 +90,42 @@
 </head>
 <body>
   <header>
-    <h1>🎬 mc-story-Xmax 懒人矩阵控制台 <span class="badge">2.5D / 3D Code Engine · $0 视频算力成本</span></h1>
+    <h1>🎬 mc-story-Xmax v2 · English Cinema A+B Studio <span class="badge">Blender GLB + 3D Ink/DOF/Bloom + RTX 3070 Ti GPU</span></h1>
     <button class="btn-sm" onclick="loadState()">↻ 刷新成片库</button>
   </header>
 
   <div class="grid-top">
     <div class="card">
-      <h2>🚀 一键多号矩阵裂变渲染 (Matrix Fission)</h2>
-      <label>1. 选择剧本母本 (Story JSON)</label>
+      <h2>🚀 一键全英文电影级渲染 (Cinema A+B Pipeline)</h2>
+      <label>1. 选择全英文 22+ 镜高频剧本 (Story JSON)</label>
       <select id="sel-story"></select>
 
-      <label>2. 勾选要同步出片的矩阵账号（自动按各语种配音重算 3D 镜头时长）</label>
+      <label>2. 选择高 RPM 美区英文垂类频道（不同主角人设 + 小镇钢印 + 独立配乐与配音）</label>
       <div id="ch-box" class="ch-list"></div>
 
-      <label>3. 渲染画质档位</label>
+      <label>3. 渲染画质档位（RTX 3070 Ti 独显选 Pro 仅需 ~45 秒/条）</label>
       <select id="sel-quality">
-        <option value="pro">Pro 正式发布档 (1080×1920 @ 30fps)</option>
+        <option value="pro">Pro 正式发布档 (1080×1920 @ 30fps + 2K 阴影 + NVENC)</option>
         <option value="standard">Standard 均衡快速档 (720×1280 @ 30fps)</option>
-        <option value="draft">Draft 极速预览档 (540×960 @ 24fps)</option>
+        <option value="draft">Draft 极速草稿档 (432×768 @ 12fps)</option>
       </select>
 
-      <button class="btn-primary" onclick="triggerFission()">⚡ 一键批量渲染所选矩阵成片 + 封面 + 发布文案</button>
+      <button class="btn-primary" onclick="triggerFission()">⚡ 一键渲染电影级全英文成片 + 封面 + 12宫格质检单 + 发布文案</button>
       <div id="job-banner"></div>
     </div>
 
     <div class="card">
-      <h2>🛋️ 终极懒人“一句话全自动出新片”用法</h2>
+      <h2>🛋️ 懒人“一句话全自动出英文爆款”用法</h2>
       <p style="font-size: 13.5px; color: var(--muted);">
-        本仓库已内置 <code>ricksclips-matrix-factory</code> AI 导演技能。你完全不需要自己写剧本或改代码，直接在 <b>Antigravity</b> 或 <b>Claude Code</b> 对话框里复制发送下面一句话即可：
+        本仓库已内置 <code>ricksclips-matrix-factory</code> v2 导演技能：整篇连贯英文独白（无卡顿停顿）+ <b>22–26 个高频具象视觉梗</b> + Blender 精模与 AI 3D 道具桥接。在 <b>Antigravity</b> 或 <b>Claude Code</b> 里发一句话即可：
       </p>
       <div class="tip-box">
-        💡 <b>复制发给 AI 助手的一句话指令模板：</b>
-        <code>帮我围绕【1925年骗子两次把埃菲尔铁塔当废铁卖掉】写一个6步悖论剧本，并用英文主号和中文号一键裂变渲染成片。</code>
+        💡 <b>复制发给 AI 助手的一句话指令：</b>
+        <code>Make a 55-second RicksClips-style English Short about Victor Lustig selling the Eiffel Tower twice with 22+ visual beats, run 12-panel stills QA first, then render Pro for us_wild_heists.</code>
       </div>
       <div class="tip-box" style="margin-top: 12px; border-color: rgba(56,189,248,0.25); color: #bae6fd; background: rgba(56,189,248,0.08);">
-        🛡️ <b>防同质化矩阵隔离已自动开启：</b><br/>
-        5 个预设矩阵号各自拥有独立的 <b>主角帽子穿搭、小镇世界观钢印、字幕强调色、程序化配乐调式与专属神经配音</b>，天然规避平台重复模板检测。
+        🎙️ <b>低成本音画满血升级（推荐）：</b><br/>
+        配置 <code>ELEVENLABS_API_KEY</code>（~$0.15/条美式真人级连贯旁白）与可选 <code>TRIPO_API_KEY</code>（~$0.15/个专属 3D 道具），画质与听感直接拉齐 <code>@RicksClips3000</code>。
       </div>
     </div>
   </div>
@@ -147,7 +147,7 @@
       const sel = document.getElementById('sel-story');
       const prevVal = sel.value;
       sel.innerHTML = STATE.stories.map(s =>
-        `<option value="${s.file}">${s.slug} [${s.world_set}] — 支持语种: ${s.languages.join(', ')}</option>`
+        `<option value="${s.file}">${s.slug} [${s.world_set}] — English v2</option>`
       ).join('');
       if (prevVal) sel.value = prevVal;
 
@@ -155,7 +155,7 @@
       if (!chBox.children.length) {
         chBox.innerHTML = STATE.channels.map((c, idx) => `
           <label class="ch-item">
-            <input type="checkbox" value="${c.id}" ${idx === 0 || c.language === 'zh' ? 'checked' : ''} />
+            <input type="checkbox" value="${c.id}" ${idx === 0 ? 'checked' : ''} />
             <div class="ch-meta">
               <b>[${c.language.toUpperCase()}] ${c.name}</b>
               <span>${c.niche}</span>
@@ -215,7 +215,7 @@
               <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].description, '简介+标签')">🏷️ 复制简介标签</button>
               <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].pinned_comment, '置顶评论')">💬 复制置顶评论</button>
               <a class="btn-sm" href="${o.cover_url}" target="_blank">🖼️ 封面图</a>
-              <a class="btn-sm" href="${o.qa_url}" target="_blank">🔍 9宫格质检单</a>
+              <a class="btn-sm" href="${o.qa_url}" target="_blank">🔍 12宫格质检单</a>
               <a class="btn-sm" href="${o.preview_3d_url}" target="_blank">🕹️ 3D机位预览</a>
             </div>
           </div>

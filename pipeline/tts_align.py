@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """
-Dual-Mode Multi-Language TTS + Millisecond Word-Level Timestamp Aligner.
-- Mode 1 (Pro): ElevenLabs `/with-timestamps` API (automatically activated if ELEVENLABS_API_KEY + voice_id present).
-- Mode 2 (Free Default): Microsoft `edge-tts` neural voices with WordBoundary capture + intelligent CJK/Latin fallback.
-- Mode 3 (Offline Fallback): `espeak-ng` so local tests never fail even without internet.
-- Built-in "RicksClips Pacing Filter": synthesizes beat-by-beat, strips dead leading/trailing air so total pauses < 0.8s,
-  and guarantees 100% frame-accurate synchronization between spoken beats and 3D camera/lighting shifts.
+Continuous Single-Pass English Narration Engine + Smart Acoustic Dead-Air Compressor + Cue-Phrase Aligner.
+
+Why this fixes choppy pauses:
+  Instead of synthesizing beats one-by-one (which breaks sentence intonation and creates awkward gaps),
+  we synthesize the ENTIRE English script in ONE unbroken monologue pass:
+    - Pro mode (~$0.15/short): ElevenLabs `/with-timestamps` (exact character/word boundaries)
+    - Free default: Microsoft `edge-tts` neural storytelling voice (`en-US-AndrewMultilingualNeural` etc.)
+    - Offline fallback: `espeak-ng`
+  Then we smoothly compress ONLY excessive dead silence (> max_silence_s) down to a crisp natural breath
+  (keep_silence_s, ~0.06s) using cosine crossfades and remap every single word timestamp mathematically.
+  Finally, all 20-28 visual beats anchor 2 frames (0.066s) BEFORE their target spoken cue phrase!
 """
 
 from __future__ import annotations
@@ -25,101 +30,86 @@ import numpy as np
 
 SR = 48000
 
-ACCENT_PATTERNS = re.compile(
-    r"^(you|see|never|zero|nobody|every|nothing|twice|impossible|dead|boom|wait|"
-    r"其实|真相|零|所有|根本|居然|结果|偏偏|瞬间|\d+[%kmM]?)$",
+ACCENT_WORDS = re.compile(
+    r"^(you|see|spike|zero|nobody|every|nothing|insane|crash|crashed|crashes|thirty|one|ten|twenty|"
+    r"dead|never|twice|impossible|back|red|yellow|peltzman|effect|stop|stops|\d+)$",
     re.IGNORECASE,
 )
 
 
-def is_cjk(text: str) -> bool:
-    return any("\u4e00" <= ch <= "\u9fff" for ch in text)
+def _norm_word(w: str) -> str:
+    return re.sub(r"[^a-z0-9']+", "", w.lower())
 
 
-def tokenize_for_captions(text: str) -> list[str]:
-    """Split line into crisp 1-word Latin tokens or 2-3 char Chinese visual chunks (no trailing punctuation clutter)."""
-    cleaned = re.sub(r"[“”\"'—…]", " ", text).strip()
-    if is_cjk(cleaned):
-        # Split on punctuation first, then chunk CJK phrases into punchy 2-4 character blocks
-        clauses = [c.strip() for c in re.split(r"[，。！？；：、,\.!?;:\s]+", cleaned) if c.strip()]
-        chunks: list[str] = []
-        for cl in clauses:
-            i = 0
-            while i < len(cl):
-                rem = len(cl) - i
-                step = 3 if rem >= 5 else (2 if rem == 4 else rem)
-                chunks.append(cl[i : i + step])
-                i += step
-        return chunks or [cleaned]
-    else:
-        raw_words = [w.strip(".,!?;:()[]{}") for w in cleaned.split()]
-        return [w for w in raw_words if w]
-
-
-def decode_to_pcm48k(src_audio: pathlib.Path, dst_wav: pathlib.Path) -> np.ndarray:
-    """Decode any audio file to 48kHz mono 16-bit WAV and trim dead leading/trailing silence."""
+def _decode_pcm48k(src: pathlib.Path, dst_wav: pathlib.Path) -> np.ndarray:
     subprocess.run(
         [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-y",
-            "-i",
-            str(src_audio),
-            "-af",
-            "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-42dB,"
-            "areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-42dB,areverse",
-            "-ar",
-            str(SR),
-            "-ac",
-            "1",
-            "-c:a",
-            "pcm_s16le",
+            "ffmpeg", "-v", "error", "-y",
+            "-i", str(src),
+            "-ar", str(SR), "-ac", "1", "-c:a", "pcm_s16le",
             str(dst_wav),
         ],
         check=True,
     )
     with wave.open(str(dst_wav), "rb") as wf:
-        frames = wf.readframes(wf.getnframes())
-    pcm = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
-    if len(pcm) < int(SR * 0.15):
-        # Fallback without silenceremove if clip was super short
-        subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-i", str(src_audio), "-ar", str(SR), "-ac", "1", str(dst_wav)],
-            check=True,
-        )
-        with wave.open(str(dst_wav), "rb") as wf:
-            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
-    return pcm
+        raw = wf.readframes(wf.getnframes())
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-async def _edge_tts_line(text: str, voice: str, rate: str, pitch: str, out_mp3: pathlib.Path) -> list[dict[str, Any]]:
+def _write_mono_wav(path: pathlib.Path, pcm: np.ndarray) -> None:
+    i16 = np.clip(pcm * 32767.0, -32768, 32767).astype(np.int16)
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(SR)
+        wf.writeframes(i16.tobytes())
+
+
+async def _edge_tts_continuous(
+    text: str, voice: str, rate: str, pitch: str, out_mp3: pathlib.Path
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     import edge_tts
 
-    comm = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch, boundary="WordBoundary")
-    boundaries: list[dict[str, Any]] = []
-    with out_mp3.open("wb") as fh:
-        async for chunk in comm.stream():
-            ctype = chunk.get("type")
-            if ctype == "audio":
-                fh.write(chunk["data"])
-            elif ctype == "WordBoundary":
-                # offset & duration in 100-nanosecond ticks (1e7 ticks = 1 second)
-                off_s = float(chunk.get("offset", 0)) / 1e7
-                dur_s = float(chunk.get("duration", 0)) / 1e7
-                wtxt = str(chunk.get("text", "")).strip(".,!?;:\"'“”")
-                if wtxt:
-                    boundaries.append({"text": wtxt, "start": off_s, "end": off_s + max(0.08, dur_s)})
-    return boundaries
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            comm = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=pitch)
+            word_events: list[dict[str, Any]] = []
+            sent_events: list[dict[str, Any]] = []
+            with out_mp3.open("wb") as fh:
+                async for chunk in comm.stream():
+                    ctype = chunk.get("type")
+                    if ctype == "audio":
+                        fh.write(chunk["data"])
+                    elif ctype == "WordBoundary":
+                        s = float(chunk.get("offset", 0)) / 1e7
+                        d = float(chunk.get("duration", 0)) / 1e7
+                        txt = str(chunk.get("text", "")).strip(".,!?;:\"'“”—-")
+                        if txt:
+                            word_events.append({"text": txt, "start": s, "end": s + max(0.06, d)})
+                    elif ctype == "SentenceBoundary":
+                        s = float(chunk.get("offset", 0)) / 1e7
+                        d = float(chunk.get("duration", 0)) / 1e7
+                        txt = str(chunk.get("text", "")).strip()
+                        if txt:
+                            sent_events.append({"text": txt, "start": s, "end": s + max(0.15, d)})
+            if out_mp3.stat().st_size > 1000:
+                return word_events, sent_events
+        except Exception as exc:
+            last_err = exc
+            await asyncio.sleep(1.0 + attempt)
+    raise RuntimeError(f"Edge-TTS failed after 3 attempts: {last_err}")
 
 
-def _elevenlabs_line(text: str, voice_id: str, api_key: str, out_mp3: pathlib.Path) -> list[dict[str, Any]]:
+def _elevenlabs_continuous(
+    text: str, voice_id: str, model_id: str, api_key: str, out_mp3: pathlib.Path
+) -> list[dict[str, Any]]:
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps"
     payload = json.dumps(
         {
             "text": text,
-            "model_id": "eleven_multilingual_v2",
-            "voice_settings": {"stability": 0.42, "similarity_boost": 0.8, "speed": 1.15},
+            "model_id": model_id or "eleven_turbo_v2_5",
+            "voice_settings": {"stability": 0.40, "similarity_boost": 0.82, "style": 0.35, "speed": 1.12},
         }
     ).encode("utf-8")
     req = urllib.request.Request(
@@ -128,7 +118,7 @@ def _elevenlabs_line(text: str, voice_id: str, api_key: str, out_mp3: pathlib.Pa
         headers={"xi-api-key": api_key, "Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=120) as resp:
         body = json.loads(resp.read().decode("utf-8"))
     out_mp3.write_bytes(base64.b64decode(body["audio_base64"]))
 
@@ -137,161 +127,269 @@ def _elevenlabs_line(text: str, voice_id: str, api_key: str, out_mp3: pathlib.Pa
     starts = align.get("character_start_times_seconds") or []
     ends = align.get("character_end_times_seconds") or []
     words: list[dict[str, Any]] = []
-    cur_chars: list[str] = []
-    w_start: float | None = None
-    w_end: float = 0.0
+    cur: list[str] = []
+    ws: float | None = None
+    we: float = 0.0
     for ch, s, e in zip(chars, starts, ends):
         if ch.isspace():
-            if cur_chars and w_start is not None:
-                tok = "".join(cur_chars).strip(".,!?;:\"'“”")
+            if cur and ws is not None:
+                tok = "".join(cur).strip(".,!?;:\"'“”—")
                 if tok:
-                    words.append({"text": tok, "start": float(w_start), "end": float(w_end)})
-            cur_chars = []
-            w_start = None
+                    words.append({"text": tok, "start": float(ws), "end": float(we)})
+            cur, ws = [], None
         else:
-            if w_start is None:
-                w_start = float(s)
-            w_end = float(e)
-            cur_chars.append(ch)
-    if cur_chars and w_start is not None:
-        tok = "".join(cur_chars).strip(".,!?;:\"'“”")
+            if ws is None:
+                ws = float(s)
+            we = float(e)
+            cur.append(ch)
+    if cur and ws is not None:
+        tok = "".join(cur).strip(".,!?;:\"'“”—")
         if tok:
-            words.append({"text": tok, "start": float(w_start), "end": float(w_end)})
+            words.append({"text": tok, "start": float(ws), "end": float(we)})
     return words
 
 
-def _espeak_fallback(text: str, lang: str, out_wav: pathlib.Path) -> None:
-    voice_map = {"en": "en-us", "es": "es-419", "pt": "pt-br", "zh": "cmn"}
-    v = voice_map.get(lang, "en-us")
-    subprocess.run(["espeak-ng", "-v", v, "-s", "215", "-w", str(out_wav), text], check=True)
+def _expand_sentences_to_words(sent_events: list[dict[str, Any]], full_text: str, total_dur: float) -> list[dict[str, Any]]:
+    """Fallback proportional syllable-weighted word timing inside accurate SentenceBoundary windows."""
+    if not sent_events:
+        sent_events = [{"text": full_text, "start": 0.05, "end": max(0.5, total_dur - 0.1)}]
+
+    words: list[dict[str, Any]] = []
+    for se in sent_events:
+        raw_tokens = [w.strip(".,!?;:\"'“”—()") for w in re.split(r"[\s—]+", se["text"])]
+        tokens = [w for w in raw_tokens if w]
+        if not tokens:
+            continue
+        # Weight words by phonetic length (vowel groups + character count) for natural sync
+        weights = [max(1.0, len(t) ** 0.8 + (0.45 if t.endswith(("ed", "ing", "tion")) else 0.0)) for t in tokens]
+        total_w = sum(weights)
+        span = max(0.12, se["end"] - se["start"])
+        cur = se["start"]
+        for tok, wt in zip(tokens, weights):
+            d = span * (wt / total_w)
+            words.append({"text": tok, "start": cur, "end": cur + d})
+            cur += d
+    return words
 
 
-def distribute_words_over_duration(text: str, dur: float, offset: float) -> list[dict[str, Any]]:
-    tokens = tokenize_for_captions(text)
-    if not tokens:
-        return []
-    weights = [max(1.2, len(t) ** 0.75) for t in tokens]
-    total_w = sum(weights)
-    cursor = offset
-    out: list[dict[str, Any]] = []
-    for tok, w in zip(tokens, weights):
-        span = dur * (w / total_w)
-        out.append(
+def compress_dead_air(
+    pcm: np.ndarray,
+    words: list[dict[str, Any]],
+    max_silence_s: float = 0.16,
+    keep_silence_s: float = 0.06,
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    """
+    Smoothly shortens ONLY awkward long pauses (> max_silence_s) down to keep_silence_s
+    with 10ms cosine crossfades (zero clicks, preserves natural sentence cadence)
+    and remaps every word timestamp accurately.
+    """
+    hop = int(SR * 0.01)  # 10ms analysis frame
+    n_frames = len(pcm) // hop
+    if n_frames < 10:
+        return pcm, words
+
+    rms = np.sqrt(np.mean(pcm[: n_frames * hop].reshape(n_frames, hop) ** 2, axis=1) + 1e-12)
+    thresh = max(0.008, float(np.percentile(rms, 85)) * 0.045)
+    silent = rms < thresh
+
+    # Find leading & trailing dead air and internal long pauses
+    keep_segments: list[tuple[int, int]] = []
+    n_tot = len(pcm)
+
+    # First active sound frame (leave crisp 0.03s = ~1 frame intro per STYLE_BIBLE.md!)
+    active_idx = np.where(~silent)[0]
+    if len(active_idx) == 0:
+        return pcm, words
+    lead_s = max(0, int(active_idx[0] * hop) - int(SR * 0.03))
+    tail_e = min(n_tot, int((active_idx[-1] + 1) * hop) + int(SR * 0.10))
+
+    max_sil_frames = int(max_silence_s / 0.01)
+    keep_sil_samples = int(keep_silence_s * SR)
+    xfade = int(SR * 0.012)
+
+    cur_start = lead_s
+    i = active_idx[0]
+    end_f = active_idx[-1]
+    while i <= end_f:
+        if silent[i]:
+            j = i
+            while j <= end_f and silent[j]:
+                j += 1
+            if (j - i) > max_sil_frames:
+                # Cut out excess silence in the middle of the gap, preserving smooth keep_sil_samples
+                gap_s = i * hop
+                gap_e = j * hop
+                cut_left = min(gap_e, gap_s + keep_sil_samples // 2)
+                cut_right = max(cut_left, gap_e - keep_sil_samples // 2)
+                if cut_right > cut_left + xfade * 2:
+                    keep_segments.append((cur_start, cut_left))
+                    cur_start = cut_right
+            i = j
+        else:
+            i += 1
+    keep_segments.append((cur_start, tail_e))
+
+    # Stitch segments with smooth cosine crossfade & build exact sample-time remap table
+    out_chunks: list[np.ndarray] = []
+    remap_table: list[tuple[float, float, float]] = []  # (orig_start_s, orig_end_s, new_start_s)
+    out_cursor = 0
+
+    for seg_idx, (s0, s1) in enumerate(keep_segments):
+        chunk = pcm[s0:s1].copy()
+        if len(chunk) == 0:
+            continue
+        if seg_idx > 0 and len(out_chunks) > 0 and len(out_chunks[-1]) > xfade and len(chunk) > xfade:
+            fade_out = 0.5 * (1.0 + np.cos(np.linspace(0, np.pi, xfade, dtype=np.float32)))
+            fade_in = 1.0 - fade_out
+            out_chunks[-1][-xfade:] = out_chunks[-1][-xfade:] * fade_out + chunk[:xfade] * fade_in
+            remap_table.append((s0 / SR, s1 / SR, (out_cursor - xfade) / SR))
+            out_chunks.append(chunk[xfade:])
+            out_cursor += len(chunk) - xfade
+        else:
+            remap_table.append((s0 / SR, s1 / SR, out_cursor / SR))
+            out_chunks.append(chunk)
+            out_cursor += len(chunk)
+
+    tight_pcm = np.concatenate(out_chunks)
+    tight_dur = len(tight_pcm) / SR
+
+    def remap_t(orig_t: float) -> float:
+        for os0, os1, ns0 in remap_table:
+            if orig_t <= os0:
+                return max(0.0, ns0)
+            if os0 <= orig_t <= os1:
+                return min(tight_dur, ns0 + (orig_t - os0))
+        return tight_dur
+
+    remapped_words: list[dict[str, Any]] = []
+    for w in words:
+        ns = remap_t(float(w["start"]))
+        ne = remap_t(float(w["end"]))
+        if ne <= ns + 0.04:
+            ne = min(tight_dur, ns + 0.08)
+        remapped_words.append(
             {
-                "text": tok,
-                "start": round(cursor, 3),
-                "end": round(cursor + span, 3),
-                "accent": bool(ACCENT_PATTERNS.match(tok)),
+                "text": w["text"],
+                "start": round(ns, 3),
+                "end": round(ne, 3),
+                "accent": bool(ACCENT_WORDS.match(w["text"])),
             }
         )
-        cursor += span
-    return out
+
+    return tight_pcm, remapped_words
+
+
+def align_beats_to_cues(
+    beats: list[dict[str, Any]], words: list[dict[str, Any]], total_dur: float
+) -> list[dict[str, Any]]:
+    """
+    Anchors each of the 20-28 visual beats to its exact spoken `"cue"` phrase in the continuous narration,
+    firing 2 frames (0.066s) BEFORE the spoken word per measured motion.md!
+    """
+    norm_words = [_norm_word(w["text"]) for w in words]
+    search_cursor = 0
+    beat_starts: list[float] = []
+
+    for idx, beat in enumerate(beats):
+        if idx == 0:
+            beat_starts.append(0.0)
+            continue
+        cue = str(beat.get("cue") or "").strip()
+        cue_tokens = [_norm_word(t) for t in cue.split() if _norm_word(t)]
+        found_idx: int | None = None
+
+        if cue_tokens and norm_words:
+            n_c = len(cue_tokens)
+            for wi in range(search_cursor, len(norm_words) - n_c + 1):
+                if norm_words[wi : wi + n_c] == cue_tokens:
+                    found_idx = wi
+                    break
+            # Soft fallback: match first content word if punctuation/contraction differed slightly
+            if found_idx is None:
+                key = max(cue_tokens, key=len)
+                for wi in range(search_cursor, len(norm_words)):
+                    if norm_words[wi] == key or key in norm_words[wi]:
+                        found_idx = wi
+                        break
+
+        if found_idx is not None:
+            # Fire acting beat 2 frames (0.066s) ahead of spoken word onset!
+            t_start = max(beat_starts[-1] + 0.35, words[found_idx]["start"] - 0.066)
+            search_cursor = found_idx + 1
+            beat_starts.append(round(t_start, 3))
+        else:
+            # Even interpolation fallback if cue wasn't matched
+            est = (idx / max(1, len(beats))) * total_dur
+            beat_starts.append(round(max(beat_starts[-1] + 0.5, est), 3))
+
+    timed_beats: list[dict[str, Any]] = []
+    for i, beat in enumerate(beats):
+        b = dict(beat)
+        b["start"] = beat_starts[i]
+        b["end"] = beat_starts[i + 1] if i + 1 < len(beat_starts) else round(total_dur, 3)
+        # Highlight words during the "You see," pivot opener
+        if b.get("light") == "explain_blue":
+            for w in words:
+                if b["start"] <= w["start"] <= b["start"] + 0.8:
+                    w["accent"] = True
+        timed_beats.append(b)
+    return timed_beats
 
 
 def synthesize_story_voice(
-    beats: list[dict[str, Any]],
+    track: dict[str, Any],
     channel_cfg: dict[str, Any],
     work_dir: pathlib.Path,
 ) -> tuple[pathlib.Path, float, list[dict[str, Any]], list[dict[str, Any]]]:
     """
-    Synthesizes every beat cleanly, stitches tight RicksClips-paced narration WAV,
-    and returns (voice_wav_path, total_duration_s, timed_beats, timed_words).
+    Synthesizes the full continuous English script in ONE pass, compresses only awkward dead air,
+    and anchors all rapid 20-28 visual beats directly onto their spoken cue phrases.
     """
     work_dir.mkdir(parents=True, exist_ok=True)
-    seg_dir = work_dir / "tts_segments"
-    seg_dir.mkdir(parents=True, exist_ok=True)
+    beats = track.get("beats") or []
+    full_script = (track.get("narration") or " ".join(str(b.get("text", "")).strip() for b in beats)).strip()
 
     voice_cfg = channel_cfg.get("voice") or {}
-    lang = channel_cfg.get("language", "en")
     eleven_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
     eleven_vid = (voice_cfg.get("elevenlabs_voice_id") or "").strip()
+    eleven_model = voice_cfg.get("elevenlabs_model", "eleven_turbo_v2_5")
     provider = voice_cfg.get("provider", "auto")
-    use_eleven = (provider == "elevenlabs" or (provider == "auto" and bool(eleven_key and eleven_vid)))
+    use_eleven = provider == "elevenlabs" or (provider == "auto" and bool(eleven_key and eleven_vid))
 
-    edge_voice = voice_cfg.get("edge_voice", "en-US-GuyNeural")
-    rate = voice_cfg.get("rate", "+18%")
+    edge_voice = voice_cfg.get("edge_voice", "en-US-AndrewMultilingualNeural")
+    rate = voice_cfg.get("rate", "+12%")
     pitch = voice_cfg.get("pitch", "+0Hz")
+    max_sil = float(voice_cfg.get("max_silence_s", 0.16))
+    keep_sil = float(voice_cfg.get("keep_silence_s", 0.06))
 
-    inter_beat_pause_s = 0.085  # Crisp <0.09s breath between beats (<0.8s total across 9 beats!)
-    pause_samples = np.zeros(int(SR * inter_beat_pause_s), dtype=np.float32)
+    raw_mp3 = work_dir / "narration_raw.mp3"
+    raw_wav = work_dir / "narration_raw.wav"
+    words_raw: list[dict[str, Any]] = []
+    sents_raw: list[dict[str, Any]] = []
 
-    all_pcm: list[np.ndarray] = [np.zeros(int(SR * 0.04), dtype=np.float32)]  # Starts at frame 1-2!
-    cursor_s = 0.04
-
-    timed_beats: list[dict[str, Any]] = []
-    timed_words: list[dict[str, Any]] = []
-
-    for idx, beat in enumerate(beats):
-        line_text = str(beat["text"]).strip()
-        raw_media = seg_dir / f"b{idx:02d}_raw.mp3"
-        clean_wav = seg_dir / f"b{idx:02d}.wav"
-        raw_words: list[dict[str, Any]] = []
-
-        try:
-            if use_eleven:
-                raw_words = _elevenlabs_line(line_text, eleven_vid, eleven_key, raw_media)
-            else:
-                raw_words = asyncio.run(_edge_tts_line(line_text, edge_voice, rate, pitch, raw_media))
-            pcm = decode_to_pcm48k(raw_media, clean_wav)
-        except Exception as exc:
-            print(f"[tts_align] Warning: cloud TTS fallback on beat {idx} ({exc}); using offline espeak-ng.")
-            fallback_wav = seg_dir / f"b{idx:02d}_espeak.wav"
-            _espeak_fallback(line_text, lang, fallback_wav)
-            pcm = decode_to_pcm48k(fallback_wav, clean_wav)
-            raw_words = []
-
-        seg_dur = len(pcm) / SR
-        b_start = cursor_s
-        b_end = cursor_s + seg_dur
-
-        # Map word boundaries accurately into trimmed [b_start, b_end] window
-        if raw_words and not is_cjk(line_text):
-            raw_span = max(0.2, raw_words[-1]["end"] - raw_words[0]["start"])
-            raw_t0 = raw_words[0]["start"]
-            scale = seg_dur / raw_span
-            for rw in raw_words:
-                ws = b_start + max(0.0, (rw["start"] - raw_t0) * scale)
-                we = b_start + min(seg_dur, (rw["end"] - raw_t0) * scale)
-                if we <= ws:
-                    we = ws + 0.09
-                tok = rw["text"]
-                timed_words.append(
-                    {
-                        "text": tok,
-                        "start": round(ws, 3),
-                        "end": round(we, 3),
-                        "accent": bool(ACCENT_PATTERNS.match(tok)) or (beat.get("light") == "explain_blue" and ws - b_start < 0.65),
-                    }
-                )
+    try:
+        if use_eleven:
+            print(f"  [tts] Continuous ElevenLabs pass (voice={eleven_vid}, model={eleven_model})")
+            words_raw = _elevenlabs_continuous(full_script, eleven_vid, eleven_model, eleven_key, raw_mp3)
         else:
-            beat_words = distribute_words_over_duration(line_text, seg_dur, b_start)
-            if beat.get("light") == "explain_blue" and beat_words:
-                beat_words[0]["accent"] = True
-            timed_words.extend(beat_words)
+            print(f"  [tts] Continuous neural Edge-TTS pass (voice={edge_voice}, rate={rate})")
+            words_raw, sents_raw = asyncio.run(_edge_tts_continuous(full_script, edge_voice, rate, pitch, raw_mp3))
+        pcm_raw = _decode_pcm48k(raw_mp3, raw_wav)
+    except Exception as exc:
+        print(f"  [tts] Cloud TTS unavailable ({exc}); falling back to offline espeak-ng.")
+        es_wav = work_dir / "narration_espeak.wav"
+        subprocess.run(["espeak-ng", "-v", "en-us", "-s", "210", "-w", str(es_wav), full_script], check=True)
+        pcm_raw = _decode_pcm48k(es_wav, raw_wav)
 
-        beat_copy = dict(beat)
-        beat_copy["start"] = round(b_start, 3)
-        beat_copy["end"] = round(b_end + inter_beat_pause_s, 3)
-        timed_beats.append(beat_copy)
+    raw_dur = len(pcm_raw) / SR
+    if not words_raw:
+        words_raw = _expand_sentences_to_words(sents_raw, full_script, raw_dur)
 
-        all_pcm.append(pcm)
-        if idx < len(beats) - 1:
-            all_pcm.append(pause_samples)
-            cursor_s = b_end + inter_beat_pause_s
-        else:
-            # Crisp RicksClips loop ending: 0.12s tail right on the final punchline word!
-            tail = np.zeros(int(SR * 0.12), dtype=np.float32)
-            all_pcm.append(tail)
-            cursor_s = b_end + 0.12
-            timed_beats[-1]["end"] = round(cursor_s, 3)
+    tight_pcm, timed_words = compress_dead_air(pcm_raw, words_raw, max_silence_s=max_sil, keep_silence_s=keep_sil)
+    total_dur = round(len(tight_pcm) / SR, 3)
 
-    full_pcm = np.concatenate(all_pcm)
     voice_wav = work_dir / "voice_tight.wav"
-    pcm_i16 = np.clip(full_pcm * 32767.0, -32768, 32767).astype(np.int16)
-    with wave.open(str(voice_wav), "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        wf.writeframes(pcm_i16.tobytes())
+    _write_mono_wav(voice_wav, tight_pcm)
 
-    return voice_wav, round(len(full_pcm) / SR, 3), timed_beats, timed_words
+    timed_beats = align_beats_to_cues(beats, timed_words, total_dur)
+    return voice_wav, total_dur, timed_beats, timed_words

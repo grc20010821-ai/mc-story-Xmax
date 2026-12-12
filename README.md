@@ -1,84 +1,54 @@
-# 🎬 mc-story-Xmax · RicksClips 风格 2.5D/3D 懒人短视频矩阵工厂
+# 🎬 mc-story-Xmax v2 · English-Only Cinema A+B Shorts Factory
 
-对标 YouTube 现象级 4.88 亿播放频道 `@RicksClips3000` 打造的 **零视频大模型 API 成本、代码驱动 2.5D/3D 本地自动化矩阵出片系统**。
+对标 `@RicksClips3000` 电影级质感的 **全英文 A+B 混合管线短视频工厂**，专为 **Windows 独显主机（已针对 `i5-14600KF + RTX 3070 Ti 8GB + 16GB RAM` 深度调优）** 与懒人全自动工作流打造。
 
-- **视觉内核**：`Three.js WebGL2` 3D 真实光影场景（带实时投影、墨线轮廓与材质贴图）+ `Canvas2D` 扁平粗描边表情豆子人绑定（8 种表情、自动口型同步、手持道具）+ **全片无硬切 Ease-out 自动甩镜** + **`"You see..."` 午夜深蓝聚光灯自动变奏**。
-- **音频内核**：默认零门槛免费多语种高表现力神经配音（`edge-tts`，支持随时无缝接入 `ElevenLabs` 克隆音色）+ **毫秒级逐词对齐去气口** + **频道独立程序化配乐 & 卡点音效** + **人声侧链闪避（Sidechain Ducking）与 `-14 LUFS` 平台标准响度母带**。
-- **矩阵防关联**：预置 **5 个跨语种差异化矩阵频道**（美区英语双垂类、拉美西语、巴西葡语、国内抖音/视频号/B站中文号），每个号自动应用不同的**主角帽子穿搭、3D 小镇世界观钢印、字幕强调色与独立配乐调式**。
+## ✨ v2 A+B 电影级核心升级
 
----
-
-## 🛋️ 懒人最爽用法：一句话全自动写稿 + 多号裂变出片
-
-在 **Antigravity** 或 **Claude Code** 中打开本项目，**无需碰任何代码或参数**，直接对 AI 说一句话：
-
-> `帮我围绕【1925年骗子两次把埃菲尔铁塔当废铁卖掉】写一个6步悖论剧本，并用英文主号和中文号一键裂变渲染成片。`
-
-AI 会自动读取内置技能 `.agents/skills/ricksclips-matrix-factory/SKILL.md`，完成：
-1. 史实核查与 **6 步悖论剧本公式** 多语种编排（写入 `stories/<slug>.json`）；
-2. 自动配音、去气口提速、逐词时间戳对齐与 `-14 LUFS` 侧链混音；
-3. 无头浏览器 WebGL2 逐帧渲染 `1080×1920` 竖屏 MP4 成片；
-4. 自动生成 **竖屏高点击封面图 `cover.jpg`**、**9 宫格视觉质检单 `qa_sheet.jpg`** 以及 **可直接复制的标题/标签/置顶互动评论文案 `publish_kit.md`**。
+1. **B 侧真 3D 精模资产库（彻底告别方块拼贴）**
+   - 内置 `blender_studio/build_assets.py`，通过 **Blender 4.x** 导角、平滑着色与多材质槽导出真实风格化 PBR `.glb` 资产包（`assets/glb/`：流线黄色出租车含透明驾驶舱/方向盘/车镜/镀铬格栅、多款凹窗带檐廊的 3D 建筑、蓬松树冠、复古铁艺路灯、9 英寸皮革镀铬方向盘钢刺特写、钢架事故计数牌、雕塑云朵、黄铜金库门）。
+   - 内置低成本 **AI 3D 专属道具桥接（`pipeline/ai_prop_bridge.py`）**：支持 `Tripo3D`（~\$0.15/个）、`Meshy` 与 `Poly Haven CC0` 一键生成故事专属 `.glb` 道具并自动挂载进 3D 场景。
+2. **A 侧电影级 WebGL2 后期渲染管线（`engine/post_cinema.js`）**
+   - `RoomEnvironment` PBR 环境反光 + **屏幕空间 3D 深度/法线墨线描边** + **镜头级浅景深散景虚化（DepthOfField Bokeh）** + **高光泛光（Bloom）** + **ACES 暖金/冷蓝电影调色** + **SMAA 抗锯齿** + **体积光柱与撞车烟雾特效**。
+   - **RTX 3070 Ti 硬件满血加速**：Windows 下自动启用 `D3D11 GPU WebGL2 + 2K 软阴影 + NVIDIA h264_nvenc 硬件编码`，1080×1920 @ 30fps 成片仅需约 **40–60 秒**，内存占用 `< 2.2GB`。
+3. **2.5D 角色解剖与 22–26 镜高频演出（告别站桩重复画面）**
+   - 按实测比例重构角色（`H/W=0.93` 非对称手绘超椭圆头、深紫褐粗细渐变墨线、3.5 头身修长成人比例、每 1.5s 自然 4 帧眨眼、14 种全身表演姿态含**车内惊恐握方向盘、边开车边玩手机、夜晚弯腰拧扳手、举牌游行**）。
+   - 每 **2.0–2.6 秒** 切换一个具象视觉梗与对称 Ease-in-out 运镜，配合 6 帧撞击震屏与速度线，彻底消除停留空镜。
+4. **全英文整篇一口气连贯配音（彻底根治卡顿停顿）**
+   - 整篇 220–240 词英文独白一次性连贯合成（支持 **ElevenLabs 专属美式讲故事音色** 或免费 `edge-tts` 神经语音），再通过余弦交叉淡变仅压缩 `>0.16s` 的多余死气口，完整保留美式抑扬顿挫与连读重音，所有 22+ 个视觉节拍自动提前 2 帧精准锚定到对应台词。
 
 ---
 
-## 🖥️ 可视化网页控制台（点点鼠标就能跑矩阵）
+## 🛋️ Windows (`14600KF + RTX 3070 Ti`) 懒人三步上手
 
-如果你不想记命令，直接启动本地可视化控制台：
-
-```bash
-# 首次克隆到本地电脑先跑一次环境安装（自动装好 Three.js 与 Python 依赖）
-bash setup.sh
-
-# 启动可视化矩阵控制台
-python3 matrix.py studio --port 8765
+### 1. 首次一键安装环境（PowerShell 跑一次即可）
+```powershell
+git clone https://github.com/grc20010821-ai/mc-story-Xmax.git
+cd mc-story-Xmax
+powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-浏览器打开 `http://localhost:8765` 即可勾选矩阵账号、一键批量渲染、在线预览成片与 3D 机位、一键复制标题与置顶评论。
+### 2. 配置 ElevenLabs 低成本 Pro 美式配音（强烈推荐，约 \$0.15/条）
+在系统环境变量中设置 `ELEVENLABS_API_KEY`，并在 `config/channels.json` 填入你的 Voice ID（不填则默认免费用微软神经语音 `en-US-AndrewMultilingualNeural`）。
+
+### 3. 一键出片或双击打开可视化控制台
+- **点点鼠标懒人模式**：直接双击 **`launch_studio.bat`** 打开网页控制台。
+- **命令行极速质检 + 出片**：
+  ```powershell
+  # 4 秒先出 12 宫格分镜质检图确认零穿模
+  python matrix.py stills --story stories/spike_steering_paradox.json --channel us_paradox_lab --quality standard
+
+  # RTX 3070 Ti 满血渲染 1080x1920 @ 30fps 成片 + 封面 + 发布文案
+  python matrix.py render --story stories/spike_steering_paradox.json --channel us_paradox_lab --quality pro
+  ```
+- **AI 一句话全自动出新片**：在 Antigravity / Claude Code 里直接说：
+  > `Make a 55-second RicksClips-style English Short about [your topic] with 22+ visual beats and render it for us_paradox_lab.`
 
 ---
 
-## ⚡ 命令行一键批处理速查
+## 📂 预置 3 个高 RPM 全英文垂类矩阵频道 (`config/channels.json`)
 
-```bash
-# 1. 查看所有已配置的差异化矩阵频道
-python3 matrix.py channels
-
-# 2. 单频道出片（--quality 可选 pro[1080x1920] / standard[720x1280] / draft[540x960]）
-python3 matrix.py render --story stories/spike_steering_paradox.json --channel us_paradox_main --quality pro
-
-# 3. 一鱼多吃：一条母本一键裂变所有语种矩阵号（自动按各语种配音重算每个 3D 镜头时长！）
-python3 matrix.py fission --story stories/spike_steering_paradox.json --channels all --quality pro
-
-# 4. 睡前挂机批量出片：把 stories/ 下所有剧本一次性全部渲染完
-python3 matrix.py batch --channels us_paradox_main,cn_kexue_qitan --quality pro
-```
-
----
-
-## 🎙️ 进阶：接入你自己的 ElevenLabs 专属克隆音色（起号获利推荐）
-
-默认开箱即用免费的微软神经语音（`edge-tts`），**0 成本即可跑通全部流程**。当你准备正式冲击百万播放并申请 YouTube YPP 获利时，建议用自己或配音员的 10 分钟干音在 ElevenLabs 克隆专属音色：
-
-1. 设置环境变量：`export ELEVENLABS_API_KEY="你的密钥"`
-2. 打开 `config/channels.json`，在对应频道的 `voice.elevenlabs_voice_id` 中填入你的 Voice ID 即可，管线会自动切换至 ElevenLabs 字符级时间戳接口。
-
----
-
-## 📂 目录结构与产物说明
-
-```text
-mc-story-Xmax/
-├── config/channels.json        # 5 个预设跨语种矩阵账号配置（音色/穿搭/配色/配乐/小镇钢印）
-├── engine/                     # Three.js WebGL2 2.5D/3D 场景、纸片人骨骼表情与自动甩镜导演内核
-├── pipeline/                   # 自动配音逐词对齐、程序化配乐音效合成、-14 LUFS 混音与无头渲染器
-├── stories/                    # 多语种 6 步悖论剧本母本库（内置佩兹曼方向盘钢刺、古代水手镇浪油等）
-├── studio/index.html           # 懒人可视化矩阵网页控制台
-├── .agents/skills/             # AI 助手一句话全自动写稿出片技能包
-├── matrix.py                   # 一键矩阵 CLI 与 Studio 服务入口
-└── output/<story>/<channel>/   # 自动交付目录：
-    ├── final_short.mp4         # 最终竖屏有声成片（含逐词跳动描边字幕 + BGM + 音效）
-    ├── cover.jpg               # 自动压制大字钩子的高点击竖屏封面
-    ├── qa_sheet.jpg            # 9 宫格全片关键帧时间戳质检图
-    └── publish_kit.md          # 直接复制粘贴的爆款标题、简介标签与置顶互动评论
-```
+| 频道 ID | 垂类方向 | 专属视觉人设 & 配乐指纹 |
+| :--- | :--- | :--- |
+| `us_paradox_lab` | 行为心理学、认知陷阱与日常科学悖论 | 红白卡车帽 / 青绿工装 / Pizzicato 进行曲 |
+| `us_odd_history` | 冷门军事发明、航海奇谋与工程史反转 | 飞行员护目镜 / 暖橙马甲 / 军鼓推进 |
+| `us_wild_heists` | 真实荒诞高智商骗局、越狱与法律漏洞 | 复古贝雷帽 / 靛蓝卫衣 / 悬疑拨弦 |

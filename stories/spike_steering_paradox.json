@@ -4,390 +4,292 @@
   "world_set": "city_street",
   "cast": {
     "hero": {
+      "hat_override": "traffic_chief",
+      "outfit_override": "workshirt",
       "mood": "deadpan"
+    },
+    "driver": {
+      "hat": "taxi_cap",
+      "outfit": "hoodie",
+      "primary": "#e07a5f",
+      "secondary": "#264653"
     },
     "doubter": {
       "hat": "sheriff",
       "outfit": "vest",
       "primary": "#6d597a",
-      "secondary": "#e63946"
+      "secondary": "#d9383a"
     },
-    "extra": {
-      "hat": "cap_back",
+    "crowd1": {
+      "hat": "none",
       "outfit": "hoodie",
-      "primary": "#e76f51",
-      "secondary": "#264653"
+      "primary": "#3b82f6",
+      "secondary": "#1e293b"
     }
   },
   "tracks": {
     "en": {
-      "title": "The Spike Paradox That Stopped Every Crash",
+      "title": "The Steel Spike That Stopped Every Car Crash",
       "cover_hook": "STEEL SPIKE = 0 CRASHES?!",
-      "description": "Why making cars feel more dangerous actually makes drivers ten times safer — the Peltzman Effect explained in 50 seconds.",
+      "description": "Why making cars feel dangerously unsafe actually makes drivers ten times safer — the Peltzman Effect explained in 55 seconds.",
       "hashtags": ["#shorts", "#psychology", "#paradox", "#animation", "#facts"],
-      "pinned_comment": "Be honest: how far back would YOU push your seat if your steering wheel had a steel spike? 👀",
+      "pinned_comment": "Be honest: how slow would YOU drive if a 9-inch steel spike was aimed straight at your chest? 👀",
+      "narration": "If every car had a steel spike on the steering wheel, fewer people would die. You see, this city had the worst drivers in the country, and their traffic chief had tried everything. He forced everyone to buckle up, and somehow the crashes didn't budge. So he gave every taxi brand-new brakes, and those taxis crashed just as much as before. So one night, he walks down the street car by car and bolts a nine-inch steel spike right onto the center of every steering wheel, pointed dead at the driver's chest. By morning there's an angry mob outside his office screaming, are you insane? And he just says, give it a month. Right above that crowd hangs a sign counting the days since the last crash, and for twenty years it sat at zero. Now it ticks up to one, then ten, then thirty straight days without a scratch. You see, economists call this the Peltzman Effect. Every safety upgrade makes your brain feel a little safer, so you drive a little worse. Those seatbelts made people speed, and the taxis with better brakes just slammed on them later. But with a steel spike aimed at your chest, nobody tailgates, and everybody stops at yellow lights like they're red. Even the guy who's texted behind the wheel for ten years is driving with both hands at ten and two, with his seat pushed all the way back.",
       "beats": [
         {
-          "step": "1_hook",
-          "text": "If every car had a steel spike on the steering wheel, fewer people would die.",
-          "shot": "establish_wide",
+          "cue": "If every car",
+          "shot": "establish_aerial",
           "light": "warm_day",
           "world_event": "normal",
           "badge": "0 CRASHES?!",
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [0.2, 0, 1.4], "mood": "smug", "action": "point", "prop": "spike", "lookDir": -1 },
-            "doubter": { "visible": false }
+            "hero": { "visible": true, "pos": [-0.3, 0, 1.5], "mood": "smug", "action": "talk_gesturing", "prop": "spike", "lookDir": -1 },
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "neutral", "action": "driving_seat", "lookDir": 1 }
           }
         },
         {
-          "step": "2_setup",
-          "text": "This city has the worst drivers on earth, and their traffic chief tried everything—new seatbelts, bigger brakes—yet crashes never dropped.",
-          "shot": "action_side",
+          "cue": "this city had",
+          "shot": "street_wide",
+          "light": "warm_day",
+          "world_event": "tailgate_screech",
+          "vfx": "speed_lines",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "driving_seat", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "traffic chief had",
+          "shot": "chief_medium",
           "light": "warm_day",
           "world_event": "normal",
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [-3.6, 0, 0.8], "mood": "neutral", "action": "talk", "prop": "clipboard", "lookDir": 1 },
-            "doubter": { "visible": false }
+            "hero": { "visible": true, "pos": [-2.4, 0, 0.2], "mood": "nervous", "action": "facepalm", "prop": "clipboard", "lookDir": 1 }
           }
         },
         {
-          "step": "3_odd_act",
-          "text": "So one night, he bolts a nine-inch steel spike onto the center of every steering wheel, aimed straight at the driver's chest.",
-          "shot": "hero_low",
-          "light": "tension_sunset",
-          "world_event": "wheel_closeup",
-          "badge": "9-INCH SPIKE!",
+          "cue": "forced everyone to",
+          "shot": "taxi_cabin_close",
+          "light": "warm_day",
+          "world_event": "tailgate_screech",
+          "speaker": "driver",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "driving_seat", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "crashes didn't",
+          "shot": "crash_impact_low",
+          "light": "warm_day",
+          "world_event": "crash_boom",
+          "shake": true,
+          "vfx": "impact_flash",
+          "badge": "CRASH!",
+          "speaker": "driver",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "shocked", "action": "shocked_jump", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "every taxi brand",
+          "shot": "taxi_front_hero",
+          "light": "warm_day",
+          "world_event": "tailgate_screech",
+          "vfx": "speed_lines",
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [-1.5, 0, 0.6], "mood": "deadpan", "action": "point", "prop": "spike", "lookDir": 1 },
-            "doubter": { "visible": false }
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "driving_seat", "lookDir": 1 }
           }
         },
         {
-          "step": "3_mockery",
-          "text": "By sunrise an angry mob storms his office yelling, are you trying to save us or skewer us? He just says, give it thirty days.",
-          "shot": "two_shot",
+          "cue": "taxis crashed just",
+          "shot": "crash_impact_low",
+          "light": "tension_sunset",
+          "world_event": "crash_boom",
+          "shake": true,
+          "vfx": "impact_flash",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "angry", "action": "angry_shout", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "one night he",
+          "shot": "workshop_bolt_side",
+          "light": "night_bolt",
+          "world_event": "bolting_night",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [0.4, 0, -0.3], "pos_end": [0.7, 0, -0.1], "mood": "deadpan", "action": "bolting_work", "prop": "wrench", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "bolts a nine",
+          "shot": "spike_macro_insert",
+          "light": "night_bolt",
+          "world_event": "wheel_closeup",
+          "shake": true,
+          "badge": "9-INCH STEEL SPIKE!",
+          "speaker": "hero",
+          "poses": {}
+        },
+        {
+          "cue": "pointed dead at",
+          "shot": "taxi_cabin_close",
+          "light": "night_bolt",
+          "world_event": "terrified_drive",
+          "speaker": "driver",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "terrified", "action": "driving_terrified", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "By morning",
+          "shot": "mob_crowd_wide",
           "light": "tension_sunset",
           "world_event": "spike_installed",
-          "badge": "\"SKEWER US?!\"",
           "speaker": "doubter",
           "poses": {
-            "hero": { "pos": [1.1, 0, 0.8], "mood": "deadpan", "action": "idle", "prop": "none", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.4, 0, 0.9], "mood": "angry", "action": "panic", "lookDir": 1 },
-            "extra": { "visible": true, "pos": [-2.7, 0, 0.2], "mood": "shocked", "action": "panic", "lookDir": 1 }
+            "hero": { "visible": true, "pos": [1.3, 0, 0.8], "mood": "deadpan", "action": "smug_lean", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-0.8, 0, 0.9], "mood": "angry", "action": "angry_shout", "prop": "megaphone", "lookDir": 1 },
+            "crowd1": { "visible": true, "pos": [-2.1, 0, 0.4], "mood": "angry", "action": "crowd_protest", "prop": "protest_sign", "lookDir": 1 }
           }
         },
         {
-          "step": "4_turn",
-          "text": "Above the square hangs a crash counter that sat at zero days for twenty years. Suddenly it ticks to one, then ten, then thirty straight days without a scratch.",
-          "shot": "dutch_crisis",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
-          "badge": "DAY 30: ZERO!",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [-2.8, 0, 0.4], "mood": "smug", "action": "point", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-0.8, 0, 0.8], "mood": "shocked", "action": "idle", "lookDir": -1 }
-          }
-        },
-        {
-          "step": "5_you_see",
-          "text": "You see, economists call this the Peltzman Effect. Every safety upgrade makes your brain feel invincible, so you tailgate closer and brake later—like walking fast in thick boots on ice.",
-          "shot": "explain_spot",
-          "light": "explain_blue",
-          "world_event": "analogy_show",
-          "badge": "PELTZMAN EFFECT",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [-0.82, 0, 1.1], "mood": "neutral", "action": "talk", "lookDir": 1 },
-            "doubter": { "visible": false },
-            "extra": { "visible": false }
-          }
-        },
-        {
-          "step": "6_payoff",
-          "text": "Put a steel spike an inch from a guy's ribs, and suddenly even the worst texter in town stops at yellow lights with both hands glued to the wheel.",
-          "shot": "payoff_punch",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [0.0, 0, 1.3], "mood": "smug", "action": "talk", "prop": "spike", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.8, 0, 0.5], "mood": "panicked", "action": "idle", "lookDir": 1 }
-          }
-        }
-      ]
-    },
-    "es": {
-      "title": "La Paradoja de la Púa en el Volante",
-      "cover_hook": "¿UNA PÚA = 0 CHOQUES?",
-      "description": "Por qué sentir peligro al volante reduce los accidentes a cero: el Efecto Peltzman explicado en 50 segundos.",
-      "hashtags": ["#shorts", "#curiosidades", "#psicologia", "#animacion", "#ciencia"],
-      "pinned_comment": "Sé sincero: ¿qué tan despacio manejarías con una púa de acero frente al pecho? 👀",
-      "beats": [
-        {
-          "step": "1_hook",
-          "text": "Si cada auto tuviera una púa de acero en el volante, moriría mucha menos gente.",
-          "shot": "establish_wide",
-          "light": "warm_day",
-          "world_event": "normal",
-          "badge": "¿0 CHOQUES?",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [0.2, 0, 1.4], "mood": "smug", "action": "point", "prop": "spike", "lookDir": -1 } }
-        },
-        {
-          "step": "2_setup",
-          "text": "Esta ciudad tenía los peores conductores del país; su jefe vial probó cinturones y frenos nuevos, pero los choques no bajaban.",
-          "shot": "action_side",
-          "light": "warm_day",
-          "world_event": "normal",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [-3.6, 0, 0.8], "mood": "neutral", "action": "talk", "prop": "clipboard", "lookDir": 1 } }
-        },
-        {
-          "step": "3_odd_act",
-          "text": "Así que una noche atornilla una púa afilada en el centro de cada volante, apuntando directo al pecho del conductor.",
-          "shot": "hero_low",
-          "light": "tension_sunset",
-          "world_event": "wheel_closeup",
-          "badge": "¡PÚA DE ACERO!",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [-1.5, 0, 0.6], "mood": "deadpan", "action": "point", "prop": "spike", "lookDir": 1 } }
-        },
-        {
-          "step": "3_mockery",
-          "text": "Al amanecer una multitud furiosa grita: ¿quieres salvarnos o brochetarnos? Él solo responde: denme treinta días.",
-          "shot": "two_shot",
+          "cue": "are you insane",
+          "shot": "doubter_reaction",
           "light": "tension_sunset",
           "world_event": "spike_installed",
-          "badge": "\"¡¿ESTÁS LOCO?!\"",
+          "shake": true,
+          "badge": "\"ARE YOU INSANE?!\"",
           "speaker": "doubter",
           "poses": {
-            "hero": { "pos": [1.1, 0, 0.8], "mood": "deadpan", "action": "idle", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.4, 0, 0.9], "mood": "angry", "action": "panic", "lookDir": 1 }
+            "doubter": { "visible": true, "pos": [-1.1, 0, 0.9], "mood": "angry", "action": "angry_shout", "prop": "megaphone", "lookDir": 1 },
+            "crowd1": { "visible": true, "pos": [-2.3, 0, 0.3], "mood": "shocked", "action": "crowd_protest", "prop": "protest_sign", "lookDir": 1 }
           }
         },
         {
-          "step": "4_turn",
-          "text": "El cartel de días sin choques llevaba veinte años en cero. De pronto sube a uno, luego a diez, y llega a treinta días sin un rasguño.",
-          "shot": "dutch_crisis",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
-          "badge": "DÍA 30: ¡CERO!",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [-2.8, 0, 0.4], "mood": "smug", "action": "point", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-0.8, 0, 0.8], "mood": "shocked", "action": "idle", "lookDir": -1 }
-          }
-        },
-        {
-          "step": "5_you_see",
-          "text": "Verás, es el Efecto Peltzman: cada mejora de seguridad te hace sentir invencible y aceleras más, como correr sobre hielo porque llevas casco.",
-          "shot": "explain_spot",
-          "light": "explain_blue",
-          "world_event": "analogy_show",
-          "badge": "EFECTO PELTZMAN",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [-0.82, 0, 1.1], "mood": "neutral", "action": "talk", "lookDir": 1 } }
-        },
-        {
-          "step": "6_payoff",
-          "text": "Pero con una punta de acero frente a tus costillas, hasta el más imprudente frena en amarillo con el asiento bien atrás.",
-          "shot": "payoff_punch",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [0.0, 0, 1.3], "mood": "smug", "action": "talk", "prop": "spike", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.8, 0, 0.5], "mood": "panicked", "action": "idle", "lookDir": 1 }
-          }
-        }
-      ]
-    },
-    "pt": {
-      "title": "O Paradoxo do Espinho no Volante",
-      "cover_hook": "ESPINHO = 0 BATIDAS?!",
-      "description": "Por que carros perigosos deixam motoristas dez vezes mais prudentes: o Efeito Peltzman em 50 segundos.",
-      "hashtags": ["#shorts", "#curiosidades", "#psicologia", "#animacao", "#fatos"],
-      "pinned_comment": "Seja sincero: a quantos km/h você dirigiria com um espinho de aço apontado pro peito? 👀",
-      "beats": [
-        {
-          "step": "1_hook",
-          "text": "Se todo carro tivesse um espinho de aço no volante, muito menos gente morreria no trânsito.",
-          "shot": "establish_wide",
-          "light": "warm_day",
-          "world_event": "normal",
-          "badge": "0 BATIDAS?!",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [0.2, 0, 1.4], "mood": "smug", "action": "point", "prop": "spike", "lookDir": -1 } }
-        },
-        {
-          "step": "2_setup",
-          "text": "Essa cidade tinha os piores motoristas do país; o chefe de trânsito pôs cintos e freios novos, mas as batidas não caíam.",
-          "shot": "action_side",
-          "light": "warm_day",
-          "world_event": "normal",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [-3.6, 0, 0.8], "mood": "neutral", "action": "talk", "prop": "clipboard", "lookDir": 1 } }
-        },
-        {
-          "step": "3_odd_act",
-          "text": "Então numa noite ele parafusa uma lança de aço no meio de cada volante, apontada direto para o peito do motorista.",
-          "shot": "hero_low",
-          "light": "tension_sunset",
-          "world_event": "wheel_closeup",
-          "badge": "LANÇA NO VOLANTE!",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [-1.5, 0, 0.6], "mood": "deadpan", "action": "point", "prop": "spike", "lookDir": 1 } }
-        },
-        {
-          "step": "3_mockery",
-          "text": "De manhã a multidão invade a sala gritando: você quer nos salvar ou fazer churrasco? Ele só diz: me deem um mês.",
-          "shot": "two_shot",
+          "cue": "give it a month",
+          "shot": "office_two_shot",
           "light": "tension_sunset",
           "world_event": "spike_installed",
-          "badge": "\"TÁ MALUCO?!\"",
-          "speaker": "doubter",
+          "badge": "\"GIVE IT A MONTH.\"",
+          "speaker": "hero",
           "poses": {
-            "hero": { "pos": [1.1, 0, 0.8], "mood": "deadpan", "action": "idle", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.4, 0, 0.9], "mood": "angry", "action": "panic", "lookDir": 1 }
+            "hero": { "visible": true, "pos": [0.95, 0, 0.9], "mood": "smug", "action": "smug_lean", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.05, 0, 0.9], "mood": "angry", "action": "idle", "lookDir": 1 }
           }
         },
         {
-          "step": "4_turn",
-          "text": "A placa de dias sem acidentes marcava zero há vinte anos. De repente sobe pra um, dez, trinta dias sem um único arranhão.",
-          "shot": "dutch_crisis",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
-          "badge": "30 DIAS: ZERO!",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [-2.8, 0, 0.4], "mood": "smug", "action": "point", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-0.8, 0, 0.8], "mood": "shocked", "action": "idle", "lookDir": -1 }
-          }
-        },
-        {
-          "step": "5_you_see",
-          "text": "Veja bem, é o Efeito Peltzman: quanto mais seguro o carro parece, mais você abusa da sorte e freia em cima da hora.",
-          "shot": "explain_spot",
-          "light": "explain_blue",
-          "world_event": "analogy_show",
-          "badge": "EFEITO PELTZMAN",
-          "speaker": "hero",
-          "poses": { "hero": { "pos": [-0.82, 0, 1.1], "mood": "neutral", "action": "talk", "lookDir": 1 } }
-        },
-        {
-          "step": "6_payoff",
-          "text": "Mas com um espinho apontado pro coração, até quem digitava dirigindo há dez anos para no sinal amarelo com as duas mãos no volante.",
-          "shot": "payoff_punch",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [0.0, 0, 1.3], "mood": "smug", "action": "talk", "prop": "spike", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.8, 0, 0.5], "mood": "panicked", "action": "idle", "lookDir": 1 }
-          }
-        }
-      ]
-    },
-    "zh": {
-      "title": "方向盘装钢刺，全城居然零车祸？",
-      "cover_hook": "方向盘装钢刺=零车祸？",
-      "description": "为什么汽车越安全司机开得越猛？经济学著名的“佩兹曼效应”与塔洛克之刺，50秒看懂人性反直觉真相。",
-      "hashtags": ["#科普", "#冷知识", "#心理学", "#博弈论", "#动画短片"],
-      "pinned_comment": "说实话，如果方向盘正对胸口焊了一根20厘米钢刺，你开车敢超过30迈吗？👀",
-      "beats": [
-        {
-          "step": "1_hook",
-          "text": "如果给每辆车的方向盘中间都焊上一根钢刺，车祸反而会直接归零。",
-          "shot": "establish_wide",
-          "light": "warm_day",
-          "world_event": "normal",
-          "badge": "车祸直接归零？！",
-          "speaker": "hero",
-          "poses": {
-            "hero": { "pos": [0.2, 0, 1.4], "mood": "smug", "action": "point", "prop": "spike", "lookDir": -1 },
-            "doubter": { "visible": false }
-          }
-        },
-        {
-          "step": "2_setup",
-          "text": "这座城市的司机全员路怒症，交通局长强制系安全带、免费换顶级刹车，结果追尾事故半点没少。",
-          "shot": "action_side",
+          "cue": "Right above that",
+          "shot": "sign_low_tilt",
           "light": "warm_day",
           "world_event": "normal",
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [-3.6, 0, 0.8], "mood": "neutral", "action": "talk", "prop": "clipboard", "lookDir": 1 },
-            "doubter": { "visible": false }
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "neutral", "action": "point_up", "lookDir": -1 }
           }
         },
         {
-          "step": "3_odd_act",
-          "text": "于是一天半夜，他在全城每辆车的方向盘正中央，都拧上了一根二十厘米长的锋利钢刺，笔直对准司机胸口。",
-          "shot": "hero_low",
-          "light": "tension_sunset",
-          "world_event": "wheel_closeup",
-          "badge": "20厘米锋利钢刺！",
+          "cue": "ticks up to one",
+          "shot": "sign_low_tilt",
+          "light": "warm_day",
+          "world_event": "tick_one",
+          "shake": true,
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [-1.5, 0, 0.6], "mood": "deadpan", "action": "point", "prop": "spike", "lookDir": 1 },
-            "doubter": { "visible": false }
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "smug", "action": "point_up", "lookDir": -1 }
           }
         },
         {
-          "step": "3_mockery",
-          "text": "天一亮全城司机堵门大骂：你这是治堵还是穿肉串？局长眼皮都不抬，只回了一句：给我三十天。",
-          "shot": "two_shot",
-          "light": "tension_sunset",
-          "world_event": "spike_installed",
-          "badge": "“穿肉串吗？！”",
-          "speaker": "doubter",
+          "cue": "then ten",
+          "shot": "sign_low_tilt",
+          "light": "warm_day",
+          "world_event": "tick_ten",
+          "shake": true,
+          "speaker": "hero",
           "poses": {
-            "hero": { "pos": [1.1, 0, 0.8], "mood": "deadpan", "action": "idle", "prop": "none", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.4, 0, 0.9], "mood": "angry", "action": "panic", "lookDir": 1 },
-            "extra": { "visible": true, "pos": [-2.7, 0, 0.2], "mood": "shocked", "action": "panic", "lookDir": 1 }
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "smug", "action": "point_up", "lookDir": -1 }
           }
         },
         {
-          "step": "4_turn",
-          "text": "广场上方那块连续二十年停在零的安全天数牌，居然真的跳到了一、十，直到连续三十天全城零剐蹭。",
-          "shot": "dutch_crisis",
+          "cue": "thirty straight",
+          "shot": "sign_low_tilt",
           "light": "warm_day",
           "world_event": "zero_crashes",
-          "badge": "第30天：零事故！",
+          "vfx": "impact_flash",
+          "badge": "30 DAYS: ZERO!",
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [-2.8, 0, 0.4], "mood": "smug", "action": "point", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-0.8, 0, 0.8], "mood": "shocked", "action": "idle", "lookDir": -1 }
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "smug", "action": "point_up", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-2.2, 0, -1.1], "mood": "shocked", "action": "shocked_jump", "lookDir": -1 }
           }
         },
         {
-          "step": "5_you_see",
-          "text": "其实，这就是著名的佩兹曼效应。安全装备越多，大脑越觉得自己刀枪不入，反而敢贴脸跟车、踩更晚的刹车，就像戴了头盔在冰面狂奔。",
-          "shot": "explain_spot",
+          "cue": "You see economists",
+          "shot": "explain_spotlight",
           "light": "explain_blue",
           "world_event": "analogy_show",
-          "badge": "佩兹曼风险补偿",
+          "badge": "THE PELTZMAN EFFECT",
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [-0.82, 0, 1.1], "mood": "neutral", "action": "talk", "lookDir": 1 },
-            "doubter": { "visible": false },
-            "extra": { "visible": false }
+            "hero": { "visible": true, "pos": [-0.68, 0, 1.1], "mood": "neutral", "action": "talk_gesturing", "lookDir": 1 }
           }
         },
         {
-          "step": "6_payoff",
-          "text": "可一旦胸口三厘米外顶着一根钢刺，连平时单手刷手机的老司机，见到黄灯都得把座椅拉到最后、双手端正刹停。",
-          "shot": "payoff_punch",
-          "light": "warm_day",
-          "world_event": "zero_crashes",
+          "cue": "Every safety upgrade",
+          "shot": "explain_spotlight",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "pan_x": 0.45,
           "speaker": "hero",
           "poses": {
-            "hero": { "pos": [0.0, 0, 1.3], "mood": "smug", "action": "talk", "prop": "spike", "lookDir": -1 },
-            "doubter": { "visible": true, "pos": [-1.8, 0, 0.5], "mood": "panicked", "action": "idle", "lookDir": 1 }
+            "hero": { "visible": true, "pos": [-0.68, 0, 1.1], "mood": "smug", "action": "talk_gesturing", "prop": "clipboard", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "seatbelts made",
+          "shot": "taxi_front_hero",
+          "light": "explain_blue",
+          "world_event": "tailgate_screech",
+          "vfx": "speed_lines",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "texting_driving", "prop": "phone", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "But with a steel",
+          "shot": "taxi_front_hero",
+          "light": "warm_day",
+          "world_event": "safe_stop",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "terrified", "action": "driving_terrified", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "Even the guy",
+          "shot": "taxi_cabin_close",
+          "light": "warm_day",
+          "world_event": "terrified_drive",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "terrified", "action": "driving_terrified", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "hands at ten",
+          "shot": "payoff_punch_cu",
+          "light": "warm_day",
+          "world_event": "terrified_drive",
+          "badge": "10 AND 2!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.56, 0, 1.05], "mood": "smug", "action": "talk_gesturing", "prop": "spike", "lookDir": 1 },
+            "driver": { "visible": true, "pos": [0.56, 0, 1.0], "mood": "terrified", "action": "driving_terrified", "lookDir": -1 }
           }
         }
       ]

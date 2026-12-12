@@ -1,0 +1,217 @@
+{
+  "slug": "antwerp_vault_heist",
+  "topic_fact": "2003 Antwerp Diamond Center heist: thieves bypassed ten layers of high-tech security using everyday hardware-store items like hairspray, tape, styrofoam, and a hidden tiny camera.",
+  "world_set": "vault_prison",
+  "cast": {
+    "hero": {
+      "mood": "smug"
+    },
+    "doubter": {
+      "hat": "sheriff",
+      "outfit": "vest",
+      "primary": "#1e3a8a",
+      "secondary": "#fbbf24"
+    },
+    "crowd1": {
+      "hat": "cap_red_white",
+      "outfit": "workshirt",
+      "primary": "#475569",
+      "secondary": "#e11d48"
+    }
+  },
+  "tracks": {
+    "en": {
+      "title": "How Hairspray Beat The World's Most Unbreakable Vault",
+      "cover_hook": "HAIRSPRAY BEAT A $100M VAULT?!",
+      "description": "Ten layers of billionaire vault security defeated by a three-dollar can of hairspray and a strip of electrical tape.",
+      "hashtags": ["#shorts", "#heist", "#history", "#animation", "#storytime"],
+      "pinned_comment": "Wait until you hear what actually got them caught after pulling off the cleanest heist in history... 👀",
+      "narration": "A thief robbed the most secure vault on Earth using a three-dollar can of hairspray. You see, this underground diamond vault had ten impossible layers of security. A hundred million dial combinations, a magnetic field lock, infrared heat sensors, and radar that could catch a single sneeze. The security chief bragged to reporters that even a ghost couldn't break in. So one quiet Italian jeweler rented an office upstairs and waited three full years. He brought the guards warm pastries every morning until they stopped checking his briefcase. Then one Friday night, he slipped downstairs and got to work. First, he stuck a tiny piece of electrical tape over the light sensor so he could turn on a flashlight. Next, he sprayed cheap hairspray straight onto the infrared heat detector, blinding it completely. Then he taped an aluminum plate across the magnetic seal so the alarm thought the door never opened. By Sunday morning, he walked right out the front lobby with a hundred million dollars in uncut diamonds, and not a single siren went off. You see, engineers call this the fortress fallacy. When you spend millions guarding against James Bond lasers, you stop watching the boring human doors right in front of you. Nobody expects a five-dollar hardware kit to beat a billion-dollar safe. And the wildest part? He only got caught because he threw his half-eaten salami sandwich in the woods.",
+      "beats": [
+        {
+          "cue": "A thief robbed",
+          "shot": "establish_aerial",
+          "light": "night_bolt",
+          "world_event": "normal",
+          "badge": "$100M VAULT!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.3, 0, 1.3], "mood": "smug", "action": "smug_lean", "lookDir": 1 },
+            "doubter": { "visible": true, "pos": [1.4, 0, 0.8], "mood": "neutral", "action": "idle", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "underground diamond vault",
+          "shot": "street_wide",
+          "light": "night_bolt",
+          "world_event": "normal",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-1.2, 0, 1.2], "mood": "neutral", "action": "point_up", "lookDir": 1 },
+            "doubter": { "visible": true, "pos": [1.1, 0, 1.0], "mood": "smug", "action": "talk_gesturing", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "hundred million dial",
+          "shot": "office_two_shot",
+          "light": "warm_day",
+          "world_event": "normal",
+          "badge": "10 LAYERS",
+          "speaker": "doubter",
+          "poses": {
+            "doubter": { "visible": true, "pos": [-0.2, 0, 1.0], "mood": "smug", "action": "point_up", "prop": "clipboard", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "security chief bragged",
+          "shot": "doubter_reaction",
+          "light": "warm_day",
+          "world_event": "normal",
+          "badge": "\"UNBREAKABLE!\"",
+          "speaker": "doubter",
+          "poses": {
+            "doubter": { "visible": true, "pos": [-1.1, 0, 1.0], "mood": "mocking", "action": "angry_shout", "lookDir": 1 },
+            "hero": { "visible": true, "pos": [1.1, 0, 1.1], "mood": "deadpan", "action": "idle", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "quiet Italian jeweler",
+          "shot": "chief_medium",
+          "light": "warm_day",
+          "world_event": "normal",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-2.0, 0, 0.4], "pos_end": [-1.4, 0, 0.6], "mood": "smug", "action": "walk_bouncy", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "brought the guards",
+          "shot": "office_two_shot",
+          "light": "warm_day",
+          "world_event": "normal",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.8, 0, 1.1], "mood": "smug", "action": "talk_gesturing", "lookDir": 1 },
+            "crowd1": { "visible": true, "pos": [1.1, 0, 1.0], "mood": "neutral", "action": "idle", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "one Friday night",
+          "shot": "establish_aerial",
+          "light": "night_bolt",
+          "world_event": "normal",
+          "cut": true,
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-1.6, 0, 1.4], "pos_end": [-0.3, 0, 1.2], "mood": "deadpan", "action": "walk_bouncy", "prop": "wrench", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "tiny piece of electrical",
+          "shot": "workshop_bolt_side",
+          "light": "night_bolt",
+          "world_event": "normal",
+          "badge": "STEP 1: TAPE",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [0.4, 0, 0.5], "mood": "neutral", "action": "bolting_work", "prop": "wrench", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "sprayed cheap hairspray",
+          "shot": "payoff_punch_cu",
+          "light": "night_bolt",
+          "world_event": "normal",
+          "vfx": "speed_lines",
+          "badge": "STEP 2: HAIRSPRAY",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [0.0, 0, 1.1], "mood": "smug", "action": "point_up", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "taped an aluminum",
+          "shot": "workshop_bolt_side",
+          "light": "night_bolt",
+          "world_event": "normal",
+          "badge": "STEP 3: FOIL",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [0.3, 0, 0.4], "mood": "deadpan", "action": "bolting_work", "prop": "wrench", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "By Sunday morning",
+          "shot": "street_wide",
+          "light": "tension_sunset",
+          "world_event": "normal",
+          "cut": true,
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-1.4, 0, 1.2], "pos_end": [1.4, 0, 1.4], "mood": "smug", "action": "walk_bouncy", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "not a single siren",
+          "shot": "doubter_reaction",
+          "light": "tension_sunset",
+          "world_event": "normal",
+          "shake": true,
+          "vfx": "impact_flash",
+          "badge": "EMPTY VAULT!",
+          "speaker": "doubter",
+          "poses": {
+            "doubter": { "visible": true, "pos": [-1.1, 0, 1.0], "mood": "shocked", "action": "shocked_jump", "lookDir": 1 },
+            "crowd1": { "visible": true, "pos": [0.9, 0, 1.0], "mood": "terrified", "action": "facepalm", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "You see, engineers",
+          "shot": "explain_spotlight",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "cut": true,
+          "badge": "FORTRESS FALLACY",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-1.05, 0, 1.2], "mood": "neutral", "action": "talk_gesturing", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "spend millions guarding",
+          "shot": "explain_spotlight",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-1.05, 0, 1.2], "mood": "deadpan", "action": "point_up", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "Nobody expects a",
+          "shot": "office_two_shot",
+          "light": "explain_blue",
+          "world_event": "normal",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.85, 0, 1.1], "mood": "smug", "action": "smug_lean", "lookDir": 1 },
+            "doubter": { "visible": true, "pos": [1.0, 0, 1.0], "mood": "nervous", "action": "facepalm", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "And the wildest",
+          "shot": "payoff_punch_cu",
+          "light": "warm_day",
+          "world_event": "normal",
+          "cut": true,
+          "badge": "SALAMI SANDWICH?!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.72, 0, 1.0], "mood": "shocked", "action": "facepalm", "lookDir": 1 },
+            "doubter": { "visible": true, "pos": [0.85, 0, 1.0], "mood": "smug", "action": "point_up", "lookDir": -1 }
+          }
+        }
+      ]
+    }
+  }
+}
