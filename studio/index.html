@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mc-story-Xmax · RicksClips 懒人矩阵工厂控制台</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131c33;
+      --panel2: #192544;
+      --border: rgba(255,255,255,0.09);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      padding: 28px; max-width: 1440px; margin: 0 auto; line-height: 1.5;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 22px; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    h1 { font-size: 24px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.16); color: var(--accent);
+      padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+    .grid-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; margin-bottom: 28px; }
+    @media (max-width: 960px) { .grid-top { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+    }
+    .card h2 { font-size: 17px; margin-bottom: 14px; color: #fff; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel2); color: #fff; font-size: 14px;
+    }
+    .ch-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .ch-item {
+      background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer;
+    }
+    .ch-item input { margin-top: 4px; transform: scale(1.15); }
+    .ch-meta b { font-size: 13px; display: block; }
+    .ch-meta span { font-size: 11px; color: var(--muted); }
+    .btn-primary {
+      margin-top: 18px; width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .tip-box {
+      background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.25);
+      border-radius: 12px; padding: 14px; font-size: 13px; color: #fef08a; margin-top: 12px;
+    }
+    .tip-box code {
+      display: block; background: rgba(0,0,0,0.35); padding: 10px; border-radius: 8px;
+      margin-top: 8px; color: #f8fafc; user-select: all;
+    }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
+    .vid-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .vid-card video { width: 100%; aspect-ratio: 9 / 16; max-height: 460px; background: #000; object-fit: contain; }
+    .vid-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .vid-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .lang-pill {
+      background: rgba(34,197,94,0.16); color: var(--green); font-size: 11px;
+      font-weight: 800; padding: 2px 8px; border-radius: 6px; text-transform: uppercase;
+    }
+    .copy-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-sm {
+      background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; cursor: pointer; text-decoration: none;
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+    #job-banner {
+      margin-top: 12px; font-size: 13px; color: var(--accent); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎬 mc-story-Xmax 懒人矩阵控制台 <span class="badge">2.5D / 3D Code Engine · $0 视频算力成本</span></h1>
+    <button class="btn-sm" onclick="loadState()">↻ 刷新成片库</button>
+  </header>
+
+  <div class="grid-top">
+    <div class="card">
+      <h2>🚀 一键多号矩阵裂变渲染 (Matrix Fission)</h2>
+      <label>1. 选择剧本母本 (Story JSON)</label>
+      <select id="sel-story"></select>
+
+      <label>2. 勾选要同步出片的矩阵账号（自动按各语种配音重算 3D 镜头时长）</label>
+      <div id="ch-box" class="ch-list"></div>
+
+      <label>3. 渲染画质档位</label>
+      <select id="sel-quality">
+        <option value="pro">Pro 正式发布档 (1080×1920 @ 30fps)</option>
+        <option value="standard">Standard 均衡快速档 (720×1280 @ 30fps)</option>
+        <option value="draft">Draft 极速预览档 (540×960 @ 24fps)</option>
+      </select>
+
+      <button class="btn-primary" onclick="triggerFission()">⚡ 一键批量渲染所选矩阵成片 + 封面 + 发布文案</button>
+      <div id="job-banner"></div>
+    </div>
+
+    <div class="card">
+      <h2>🛋️ 终极懒人“一句话全自动出新片”用法</h2>
+      <p style="font-size: 13.5px; color: var(--muted);">
+        本仓库已内置 <code>ricksclips-matrix-factory</code> AI 导演技能。你完全不需要自己写剧本或改代码，直接在 <b>Antigravity</b> 或 <b>Claude Code</b> 对话框里复制发送下面一句话即可：
+      </p>
+      <div class="tip-box">
+        💡 <b>复制发给 AI 助手的一句话指令模板：</b>
+        <code>帮我围绕【1925年骗子两次把埃菲尔铁塔当废铁卖掉】写一个6步悖论剧本，并用英文主号和中文号一键裂变渲染成片。</code>
+      </div>
+      <div class="tip-box" style="margin-top: 12px; border-color: rgba(56,189,248,0.25); color: #bae6fd; background: rgba(56,189,248,0.08);">
+        🛡️ <b>防同质化矩阵隔离已自动开启：</b><br/>
+        5 个预设矩阵号各自拥有独立的 <b>主角帽子穿搭、小镇世界观钢印、字幕强调色、程序化配乐调式与专属神经配音</b>，天然规避平台重复模板检测。
+      </div>
+    </div>
+  </div>
+
+  <h2 style="margin-bottom: 16px; font-size: 19px;">📦 已渲染矩阵成片库（支持直接播放、3D 实时机位预览、一键复制标题/置顶评论）</h2>
+  <div id="gallery" class="gallery"></div>
+
+  <script>
+    let STATE = { channels: [], stories: [], outputs: [], jobs: [] };
+
+    async function loadState() {
+      const r = await fetch('/api/state');
+      STATE = await r.json();
+      renderControls();
+      renderGallery();
+    }
+
+    function renderControls() {
+      const sel = document.getElementById('sel-story');
+      const prevVal = sel.value;
+      sel.innerHTML = STATE.stories.map(s =>
+        `<option value="${s.file}">${s.slug} [${s.world_set}] — 支持语种: ${s.languages.join(', ')}</option>`
+      ).join('');
+      if (prevVal) sel.value = prevVal;
+
+      const chBox = document.getElementById('ch-box');
+      if (!chBox.children.length) {
+        chBox.innerHTML = STATE.channels.map((c, idx) => `
+          <label class="ch-item">
+            <input type="checkbox" value="${c.id}" ${idx === 0 || c.language === 'zh' ? 'checked' : ''} />
+            <div class="ch-meta">
+              <b>[${c.language.toUpperCase()}] ${c.name}</b>
+              <span>${c.niche}</span>
+            </div>
+          </label>
+        `).join('');
+      }
+
+      const running = STATE.jobs.find(j => j.status === 'running');
+      const banner = document.getElementById('job-banner');
+      if (running) {
+        banner.textContent = `⏳ 正在后台渲染 ${running.story} (${running.completed}/${running.total})...`;
+        setTimeout(loadState, 3000);
+      } else if (STATE.jobs.length) {
+        const last = STATE.jobs[STATE.jobs.length - 1];
+        banner.textContent = last.status === 'done'
+          ? `✅ 最近任务已完成 (${last.completed}/${last.total})！`
+          : `❌ 渲染出错: ${last.error}`;
+      }
+    }
+
+    async function triggerFission() {
+      const story = document.getElementById('sel-story').value;
+      const quality = document.getElementById('sel-quality').value;
+      const channels = [...document.querySelectorAll('#ch-box input:checked')].map(el => el.value);
+      if (!channels.length) { alert('请至少勾选一个矩阵账号'); return; }
+      await fetch('/api/fission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ story, channels, quality })
+      });
+      loadState();
+    }
+
+    function copyText(txt, label) {
+      navigator.clipboard.writeText(txt);
+      alert(`已复制 ${label}！`);
+    }
+
+    function renderGallery() {
+      const box = document.getElementById('gallery');
+      if (!STATE.outputs.length) {
+        box.innerHTML = `<div class="card" style="grid-column: 1/-1; color: var(--muted);">暂无已渲染成片，点击上方按钮一键渲染你的第一批矩阵短视频！</div>`;
+        return;
+      }
+      box.innerHTML = STATE.outputs.map((o, i) => `
+        <div class="vid-card">
+          <video controls preload="metadata" poster="${o.cover_url}" src="${o.video_url}"></video>
+          <div class="vid-body">
+            <div class="vid-head">
+              <b style="font-size:14px;">${o.channel_name}</b>
+              <span class="lang-pill">${o.language} · ${Number(o.duration).toFixed(1)}s</span>
+            </div>
+            <div style="font-size:13.5px; font-weight:700; color:#e2e8f0;">${o.title}</div>
+            <div class="copy-row">
+              <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].title, '标题')">📋 复制标题</button>
+              <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].description, '简介+标签')">🏷️ 复制简介标签</button>
+              <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].pinned_comment, '置顶评论')">💬 复制置顶评论</button>
+              <a class="btn-sm" href="${o.cover_url}" target="_blank">🖼️ 封面图</a>
+              <a class="btn-sm" href="${o.qa_url}" target="_blank">🔍 9宫格质检单</a>
+              <a class="btn-sm" href="${o.preview_3d_url}" target="_blank">🕹️ 3D机位预览</a>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    loadState();
+  </script>
+</body>
+</html>

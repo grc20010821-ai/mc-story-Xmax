@@ -1,0 +1,144 @@
+{
+  "channels": {
+    "us_paradox_main": {
+      "id": "us_paradox_main",
+      "name": "Paradox Clips US",
+      "niche": "Psychology, Everyday Science & Behavioral Paradoxes",
+      "language": "en",
+      "platforms": ["YouTube Shorts", "TikTok", "Instagram Reels"],
+      "world_stamp": "NEW ALBION • EST. 1924",
+      "voice": {
+        "provider": "auto",
+        "edge_voice": "en-US-GuyNeural",
+        "rate": "+18%",
+        "pitch": "+0Hz",
+        "elevenlabs_voice_id": ""
+      },
+      "brand": {
+        "hero_hat": "cap_red_white",
+        "hero_outfit": "workshirt",
+        "hero_primary": "#1da195",
+        "hero_secondary": "#e63946",
+        "caption_y": 0.71,
+        "caption_color": "#ffffff",
+        "caption_accent": "#ffd400",
+        "grade_warmth": 0.08,
+        "grade_contrast": 1.18,
+        "music_style": "pizzicato_march",
+        "music_bpm": 124
+      }
+    },
+    "us_weird_history": {
+      "id": "us_weird_history",
+      "name": "Odd History Vault",
+      "niche": "Bizarre Military Tactics, Heists & Historical Cons",
+      "language": "en",
+      "platforms": ["YouTube Shorts", "TikTok"],
+      "world_stamp": "COBBLE FALLS • ARCHIVE",
+      "voice": {
+        "provider": "auto",
+        "edge_voice": "en-US-ChristopherNeural",
+        "rate": "+16%",
+        "pitch": "-2Hz",
+        "elevenlabs_voice_id": ""
+      },
+      "brand": {
+        "hero_hat": "goggles",
+        "hero_outfit": "vest",
+        "hero_primary": "#d97724",
+        "hero_secondary": "#3d405b",
+        "caption_y": 0.71,
+        "caption_color": "#ffffff",
+        "caption_accent": "#ff9f1c",
+        "grade_warmth": 0.12,
+        "grade_contrast": 1.22,
+        "music_style": "snare_drive",
+        "music_bpm": 128
+      }
+    },
+    "es_curioso_latam": {
+      "id": "es_curioso_latam",
+      "name": "relatos Curiosos ES",
+      "niche": "Historias Insólitas, Ciencia y Paradojas",
+      "language": "es",
+      "platforms": ["YouTube Shorts ES", "TikTok LATAM", "Reels"],
+      "world_stamp": "PUERTO SOL • 1928",
+      "voice": {
+        "provider": "auto",
+        "edge_voice": "es-MX-JorgeNeural",
+        "rate": "+16%",
+        "pitch": "+0Hz",
+        "elevenlabs_voice_id": ""
+      },
+      "brand": {
+        "hero_hat": "beret",
+        "hero_outfit": "hoodie",
+        "hero_primary": "#4c8b57",
+        "hero_secondary": "#f4a261",
+        "caption_y": 0.71,
+        "caption_color": "#ffffff",
+        "caption_accent": "#2ec4b6",
+        "grade_warmth": 0.09,
+        "grade_contrast": 1.18,
+        "music_style": "mystery_pluck",
+        "music_bpm": 120
+      }
+    },
+    "pt_fatos_brasil": {
+      "id": "pt_fatos_brasil",
+      "name": "Fatos Absurdos BR",
+      "niche": "Curiosidades Históricas e Efeitos Científicos",
+      "language": "pt",
+      "platforms": ["YouTube Shorts BR", "TikTok BR", "Kwai"],
+      "world_stamp": "VILA NOVA • 1931",
+      "voice": {
+        "provider": "auto",
+        "edge_voice": "pt-BR-AntonioNeural",
+        "rate": "+16%",
+        "pitch": "+0Hz",
+        "elevenlabs_voice_id": ""
+      },
+      "brand": {
+        "hero_hat": "cap_back",
+        "hero_outfit": "hoodie",
+        "hero_primary": "#6c5ce7",
+        "hero_secondary": "#00cec9",
+        "caption_y": 0.71,
+        "caption_color": "#ffffff",
+        "caption_accent": "#ffeaa7",
+        "grade_warmth": 0.06,
+        "grade_contrast": 1.2,
+        "music_style": "retro_bounce",
+        "music_bpm": 126
+      }
+    },
+    "cn_kexue_qitan": {
+      "id": "cn_kexue_qitan",
+      "name": "奇谭悖论局 CN",
+      "niche": "反常识科学效应、历史奇谋与高智商奇案",
+      "language": "zh",
+      "platforms": ["抖音", "微信视频号", "B站竖屏", "小红书", "YouTube 中文"],
+      "world_stamp": "雾港档案馆 • 1926",
+      "voice": {
+        "provider": "auto",
+        "edge_voice": "zh-CN-YunxiNeural",
+        "rate": "+20%",
+        "pitch": "+0Hz",
+        "elevenlabs_voice_id": ""
+      },
+      "brand": {
+        "hero_hat": "goggles",
+        "hero_outfit": "hoodie",
+        "hero_primary": "#3b82f6",
+        "hero_secondary": "#f59e0b",
+        "caption_y": 0.72,
+        "caption_color": "#ffffff",
+        "caption_accent": "#38bdf8",
+        "grade_warmth": 0.07,
+        "grade_contrast": 1.2,
+        "music_style": "pizzicato_march",
+        "music_bpm": 126
+      }
+    }
+  }
+}

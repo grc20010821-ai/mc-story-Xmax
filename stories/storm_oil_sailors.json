@@ -1,0 +1,196 @@
+{
+  "slug": "storm_oil_sailors",
+  "topic_fact": "Historical maritime practice of pouring 'Storm Oil' (animal/vegetable oil) windward to damp capillary wave formation and stop storm waves from breaking.",
+  "world_set": "sea_storm",
+  "cast": {
+    "hero": {
+      "mood": "deadpan"
+    },
+    "doubter": {
+      "hat": "captain",
+      "outfit": "vest",
+      "primary": "#1d3557",
+      "secondary": "#ffd166"
+    },
+    "extra": {
+      "hat": "pirate",
+      "outfit": "hoodie",
+      "primary": "#9b2226",
+      "secondary": "#111111"
+    }
+  },
+  "tracks": {
+    "en": {
+      "title": "Why Old Sailors Poured Cooking Oil Into Storms",
+      "cover_hook": "COOKING OIL STOPS A STORM?!",
+      "description": "How a thin layer of kitchen oil saved wooden ships from giant breaking storm waves.",
+      "hashtags": ["#shorts", "#history", "#science", "#maritime", "#animation"],
+      "pinned_comment": "Did you think he was crazy when he poured soup oil into a hurricane? 🌊",
+      "beats": [
+        {
+          "step": "1_hook",
+          "text": "He poured cooking oil into the ocean while a pirate ship closed in right behind them.",
+          "shot": "establish_wide",
+          "light": "storm_dark",
+          "world_event": "normal",
+          "badge": "COOKING OIL?!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.6, 0, 1.5], "mood": "deadpan", "action": "pour", "prop": "oil_jug", "lookDir": 1 },
+            "doubter": { "visible": true, "pos": [-1.2, 0, 1.2], "mood": "shocked", "action": "idle", "lookDir": 1 }
+          }
+        },
+        {
+          "step": "3_mockery",
+          "text": "His captain grabs his collar screaming, we're about to get boarded and you're seasoning the sea? The sailor just points at a black hurricane and says, steer in and trust the oil.",
+          "shot": "two_shot",
+          "light": "storm_dark",
+          "world_event": "normal",
+          "badge": "\"SEASONING THE SEA?!\"",
+          "speaker": "doubter",
+          "poses": {
+            "hero": { "pos": [0.9, 0, 1.5], "mood": "deadpan", "action": "point", "prop": "oil_jug", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.1, 0, 1.5], "mood": "angry", "action": "panic", "lookDir": 1 }
+          }
+        },
+        {
+          "step": "3_escalation",
+          "text": "The pirates laugh and follow them straight into waves taller than the mast, while our guy keeps dripping oil windward drop by drop.",
+          "shot": "action_side",
+          "light": "storm_dark",
+          "world_event": "oil_calm",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.8, 0, 1.6], "mood": "neutral", "action": "pour", "prop": "oil_jug", "lookDir": 1 },
+            "extra": { "visible": true, "pos": [-2.2, 0, -2.5], "mood": "mocking", "action": "mock_laugh", "lookDir": 1 }
+          }
+        },
+        {
+          "step": "4_turn",
+          "text": "Then a monster wall of water charges both ships—it smashes the pirates to splinters, yet when it hits the oily ring, it rolls harmlessly underneath like glass.",
+          "shot": "dutch_crisis",
+          "light": "storm_dark",
+          "world_event": "pirate_swallowed",
+          "badge": "SMOOTH AS GLASS!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.4, 0, 1.6], "mood": "smug", "action": "idle", "prop": "oil_jug", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.3, 0, 1.4], "mood": "shocked", "action": "idle", "lookDir": -1 }
+          }
+        },
+        {
+          "step": "5_you_see",
+          "text": "You see, sailors really carried storm oil for centuries. Ever blown across hot soup? The broth ripples, but the fat droplets stay mirror-flat because wind needs tiny ripples to grip water and build a crashing wave.",
+          "shot": "explain_spot",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "badge": "STORM OIL PHYSICS",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [-0.82, 0, 1.2], "mood": "neutral", "action": "talk", "lookDir": 1 },
+            "doubter": { "visible": false },
+            "extra": { "visible": false }
+          }
+        },
+        {
+          "step": "6_payoff",
+          "text": "No grip means no crash—so two gallons of kitchen oil saved the crew while the pirates went swimming.",
+          "shot": "payoff_punch",
+          "light": "warm_day",
+          "world_event": "oil_calm",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.1, 0, 1.6], "mood": "smug", "action": "talk", "prop": "oil_jug", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.5, 0, 1.3], "mood": "smug", "action": "idle", "lookDir": 1 }
+          }
+        }
+      ]
+    },
+    "zh": {
+      "title": "海盗追到船尾，水手却往海里倒食用油？",
+      "cover_hook": "两桶食用油平息狂风巨浪？",
+      "description": "古代航海真实黑科技“镇浪油（Storm Oil）”：为什么两桶油能让十几米高的暴风巨浪瞬间无法拍碎？",
+      "hashtags": ["#历史奇闻", "#硬核科普", "#冷知识", "#物理效应", "#动画"],
+      "pinned_comment": "下次喝排骨汤的时候对着碗里吹口气，看看油花是不是真的纹丝不动！🍲",
+      "beats": [
+        {
+          "step": "1_hook",
+          "text": "海盗船已经追到听得见笑声的距离，水手却蹲在船舷边往大海里倒食用油。",
+          "shot": "establish_wide",
+          "light": "storm_dark",
+          "world_event": "normal",
+          "badge": "往海里倒食用油？！",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.6, 0, 1.5], "mood": "deadpan", "action": "pour", "prop": "oil_jug", "lookDir": 1 },
+            "doubter": { "visible": true, "pos": [-1.2, 0, 1.2], "mood": "shocked", "action": "idle", "lookDir": 1 }
+          }
+        },
+        {
+          "step": "3_mockery",
+          "text": "船长一把揪住他衣领怒吼：都要被跳帮砍头了你还在给大海煲汤？水手只指着远处的黑云说：冲进暴风雨，信这桶油。",
+          "shot": "two_shot",
+          "light": "storm_dark",
+          "world_event": "normal",
+          "badge": "“给大海煲汤？！”",
+          "speaker": "doubter",
+          "poses": {
+            "hero": { "pos": [0.9, 0, 1.5], "mood": "deadpan", "action": "point", "prop": "oil_jug", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.1, 0, 1.5], "mood": "angry", "action": "panic", "lookDir": 1 }
+          }
+        },
+        {
+          "step": "3_escalation",
+          "text": "海盗狂笑着跟进比桅杆还高的狂浪，水手却迎风一点点滴油，海面慢慢铺开一层薄薄的油膜。",
+          "shot": "action_side",
+          "light": "storm_dark",
+          "world_event": "oil_calm",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.8, 0, 1.6], "mood": "neutral", "action": "pour", "prop": "oil_jug", "lookDir": 1 },
+            "extra": { "visible": true, "pos": [-2.2, 0, -2.5], "mood": "mocking", "action": "mock_laugh", "lookDir": 1 }
+          }
+        },
+        {
+          "step": "4_turn",
+          "text": "下一秒排山倒海的巨浪直接把海盗船拍成碎片，可冲进油膜区时，巨浪却像光滑玻璃一样温柔托起商船滑了过去。",
+          "shot": "dutch_crisis",
+          "light": "storm_dark",
+          "world_event": "pirate_swallowed",
+          "badge": "巨浪瞬间平滑！",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.4, 0, 1.6], "mood": "smug", "action": "idle", "prop": "oil_jug", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.3, 0, 1.4], "mood": "shocked", "action": "idle", "lookDir": -1 }
+          }
+        },
+        {
+          "step": "5_you_see",
+          "text": "其实，古代老水手真把这叫镇浪油。你对着热汤吹过气吗？清汤会起涟漪，但浮着油花的地方纹丝不动，因为狂风必须先抓起细小波纹才能推成拍船碎浪。",
+          "shot": "explain_spot",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "badge": "表面张力·镇浪油",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [-0.82, 0, 1.2], "mood": "neutral", "action": "talk", "lookDir": 1 },
+            "doubter": { "visible": false },
+            "extra": { "visible": false }
+          }
+        },
+        {
+          "step": "6_payoff",
+          "text": "风抓不住水面，浪就拍不碎船——两壶炒菜油救了全船的命，只留海盗在海里喝饱了汤。",
+          "shot": "payoff_punch",
+          "light": "warm_day",
+          "world_event": "oil_calm",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "pos": [0.1, 0, 1.6], "mood": "smug", "action": "talk", "prop": "oil_jug", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.5, 0, 1.3], "mood": "smug", "action": "idle", "lookDir": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

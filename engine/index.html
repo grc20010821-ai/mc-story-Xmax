@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>mc-story-Xmax 2.5D/3D RicksClips Renderer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #0d1117; overflow: hidden; font-family: "DejaVu Sans", "Noto Sans CJK SC", system-ui, sans-serif; }
+    #stage-wrap { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; position: relative; }
+    #out-canvas { background: #111; box-shadow: 0 12px 48px rgba(0,0,0,0.65); max-height: 100vh; max-width: 100vw; }
+    #hud-controls {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88); color: #f8fafc; padding: 10px 18px;
+      border-radius: 999px; display: none; gap: 12px; align-items: center;
+      border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(10px); z-index: 20;
+    }
+    #hud-controls button {
+      background: #3b82f6; color: #fff; border: none; border-radius: 999px;
+      padding: 6px 14px; font-weight: 700; cursor: pointer;
+    }
+    #hud-controls input[type="range"] { width: 260px; }
+    #hud-time { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 90px; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="out-canvas"></canvas>
+  </div>
+  <div id="hud-controls">
+    <button id="btn-play">Pause</button>
+    <input id="scrub" type="range" min="0" max="60" step="0.033" value="0" />
+    <span id="hud-time">0.0s / 0.0s</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from '/node_modules/three/build/three.module.js';
+    import { Puppet25D } from './puppet25d.js';
+    import { buildWorld, updateWorld } from './worlds.js';
+
+    const params = new URLSearchParams(location.search);
+    const W = parseInt(params.get('w') || '1080', 10);
+    const H = parseInt(params.get('h') || '1920', 10);
+    const JOB_URL = params.get('job') || '/engine/demo_job.json';
+    const PREVIEW = params.get('preview') === '1';
+    const NO_CAPTIONS = params.get('nocap') === '1';
+
+    const outCanvas = document.getElementById('out-canvas');
+    outCanvas.width = W;
+    outCanvas.height = H;
+    const outCtx = outCanvas.getContext('2d');
+
+    const FAST_GL = params.get('fastgl') === '1';
+
+    // Offscreen WebGL2 renderer (auto-tunes for Hardware GPU vs Cloud CPU SwiftShader)
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !FAST_GL,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
+    });
+    const glCtx = renderer.getContext();
+    const dbgExt = glCtx.getExtension('WEBGL_debug_renderer_info');
+    const glVendor = dbgExt ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL)) : '';
+    const isSoftwareGL = FAST_GL || /SwiftShader|llvmpipe|Software/i.test(glVendor);
+
+    const glScale = isSoftwareGL ? 0.72 : 1.0;
+    renderer.setSize(Math.round(W * glScale), Math.round(H * glScale), false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = !isSoftwareGL;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 220);
+
+    // Three-point cinematic toon-3D lighting (interpolates smoothly on "You see..." pivot!)
+    const hemiLight = new THREE.HemisphereLight('#cfe8ff', '#594433', 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight('#ffd59e', 2.35);
+    sunLight.position.set(12, 22, 14);
+    sunLight.castShadow = !isSoftwareGL;
+    if (!isSoftwareGL) {
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 75;
+      const d = 18;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+    }
+    scene.add(sunLight);
+
+    // Dramatic spotlight for "You see..." deep-blue explanation beats
+    const explainSpot = new THREE.SpotLight('#fff3b0', 0.0, 32, Math.PI / 5, 0.45, 1.0);
+    explainSpot.position.set(0, 11, 4);
+    explainSpot.target.position.set(0, 1.2, 0.5);
+    scene.add(explainSpot);
+    scene.add(explainSpot.target);
+
+    const LIGHT_PRESETS = {
+      warm_day: {
+        sky: new THREE.Color('#8ecae6'),
+        fog: new THREE.Color('#b8dce8'),
+        sun: new THREE.Color('#ffd59e'),
+        sunInt: 2.35,
+        hemiSky: new THREE.Color('#dff1ff'),
+        hemiGnd: new THREE.Color('#6b5344'),
+        hemiInt: 0.9,
+        spotInt: 0.0,
+      },
+      tension_sunset: {
+        sky: new THREE.Color('#e07a5f'),
+        fog: new THREE.Color('#c96a5b'),
+        sun: new THREE.Color('#ffb703'),
+        sunInt: 2.1,
+        hemiSky: new THREE.Color('#ffd166'),
+        hemiGnd: new THREE.Color('#3d263b'),
+        hemiInt: 0.72,
+        spotInt: 0.0,
+      },
+      storm_dark: {
+        sky: new THREE.Color('#27384c'),
+        fog: new THREE.Color('#1f2d3d'),
+        sun: new THREE.Color('#98c1d9'),
+        sunInt: 1.45,
+        hemiSky: new THREE.Color('#5c7a99'),
+        hemiGnd: new THREE.Color('#141e28'),
+        hemiInt: 0.65,
+        spotInt: 0.0,
+      },
+      explain_blue: {
+        // Signature RicksClips "You see..." deep midnight-blue shift!
+        sky: new THREE.Color('#0f1e45'),
+        fog: new THREE.Color('#10224d'),
+        sun: new THREE.Color('#4895ef'),
+        sunInt: 0.85,
+        hemiSky: new THREE.Color('#3f37c9'),
+        hemiGnd: new THREE.Color('#091128'),
+        hemiInt: 0.75,
+        spotInt: 18.0,
+      },
+    };
+
+    // Ease-out burst curve (peak speed on frame 1 of move, decaying smoothly over ~0.32s like measured whip pans!)
+    const easeOutQuint = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 5);
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const jobResp = await fetch(JOB_URL);
+    const JOB = await jobResp.json();
+    const CHANNEL = JOB.channel || {};
+    const BRAND = CHANNEL.brand || {};
+    const DUR = JOB.duration || 30.0;
+    const BEATS = JOB.beats || [];
+    const WORDS = JOB.words || [];
+
+    window.DUR = DUR;
+
+    // Build 3D World Set
+    const setName = JOB.world_set || 'city_street';
+    scene.fog = new THREE.FogExp2('#b8dce8', 0.018);
+    scene.background = new THREE.Color('#8ecae6');
+    const { root: worldRoot, dynamic: worldDyn } = buildWorld(setName, CHANNEL.world_stamp || 'NEW ALBION • EST. 1924');
+    scene.add(worldRoot);
+
+    // Build 2.5D Cast Puppets (applying channel protagonist brand overrides to "hero"!)
+    const puppets = {};
+    const castSpec = JOB.cast || {
+      hero: { hat: BRAND.hero_hat || 'cap_red_white', outfit: BRAND.hero_outfit || 'workshirt', primary: BRAND.hero_primary || '#1da195', secondary: BRAND.hero_secondary || '#e63946' },
+      doubter: { hat: 'sheriff', outfit: 'vest', primary: '#6d597a', secondary: '#e63946' },
+      extra: { hat: 'helmet', outfit: 'hoodie', primary: '#e76f51', secondary: '#264653' },
+    };
+
+    for (const [cid, cspec] of Object.entries(castSpec)) {
+      const merged = cid === 'hero'
+        ? {
+            ...cspec,
+            id: cid,
+            hat: cspec.hat_override || BRAND.hero_hat || cspec.hat || 'cap_red_white',
+            outfit: cspec.outfit_override || BRAND.hero_outfit || cspec.outfit || 'workshirt',
+            primary: BRAND.hero_primary || cspec.primary || '#1da195',
+            secondary: BRAND.hero_secondary || cspec.secondary || '#e63946',
+          }
+        : { ...cspec, id: cid };
+      const p = new Puppet25D(merged);
+      scene.add(p.group);
+      puppets[cid] = p;
+    }
+
+    // Camera presets tuned for vertical 9:16 framing (zero foreground car occlusion, balanced two-shots & side-by-side explain shots!)
+    const CAM_SHOTS = {
+      establish_wide: { pos: [0, 4.9, 10.8], look: [0, 1.75, -0.5], fov: 44, roll: 0 },
+      hero_low:       { pos: [1.3, 1.85, 5.5], look: [-0.2, 1.75, 0.6], fov: 38, roll: 0 },
+      doubter_close:  { pos: [-1.8, 1.95, 5.2], look: [-1.2, 1.8, 0.8], fov: 37, roll: -0.03 },
+      two_shot:       { pos: [0.0, 2.25, 8.6], look: [-0.1, 1.7, 1.0], fov: 42, roll: 0 },
+      action_side:    { pos: [-1.4, 2.35, 6.8], look: [-0.6, 1.65, 0.5], fov: 41, roll: 0.02 },
+      dutch_crisis:   { pos: [-2.8, 2.75, 7.0], look: [-0.2, 1.55, -0.8], fov: 45, roll: 0.075 },
+      explain_spot:   { pos: [0.0, 2.55, 6.8], look: [0.0, 1.45, 1.0], fov: 40, roll: 0 },
+      payoff_punch:   { pos: [0.6, 1.9, 4.8], look: [0, 1.85, 0.8], fov: 35, roll: 0 },
+    };
+
+    function activeBeatIndex(t) {
+      for (let i = BEATS.length - 1; i >= 0; i--) {
+        if (t >= BEATS[i].start) return i;
+      }
+      return 0;
+    }
+
+    function activeWordAt(t) {
+      for (let i = WORDS.length - 1; i >= 0; i--) {
+        if (t >= WORDS[i].start && t <= WORDS[i].end + 0.08) return { word: WORDS[i], index: i };
+      }
+      return null;
+    }
+
+    function drawComicOverlays(ctx, beat, localT, scale) {
+      // 1. Reaction bubble / Callout Card (e.g. "!", "?", "FOR SALE", "0 CRASHES", quoted mockery pill)
+      if (beat.badge && localT < Math.min(2.6, (beat.end - beat.start) * 0.85)) {
+        const pop = Math.min(1.0, localT / 0.14);
+        const s = (0.7 + Math.sin(pop * Math.PI * 0.65) * 0.35) * scale;
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.19);
+        ctx.scale(s, s);
+
+        ctx.font = '900 54px "DejaVu Sans", "Noto Sans CJK SC", sans-serif';
+        const padX = 44;
+        const tw = ctx.measureText(beat.badge).width;
+        const bw = Math.max(180, tw + padX * 2);
+        const bh = 96;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#2a1612';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 26);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e1816';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(beat.badge, 0, 3);
+        ctx.restore();
+      }
+
+      // 2. Cinematic subtle vignette + warm/cool contrast polish
+      const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.28, W * 0.5, H * 0.5, H * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(8,10,18,0.42)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawWordCaptions(ctx, t, scale) {
+      if (NO_CAPTIONS) return;
+      const hit = activeWordAt(t);
+      if (!hit) return;
+
+      const txt = hit.word.text;
+      if (!txt) return;
+
+      const capY = H * (BRAND.caption_y || 0.71);
+      const isAccent = hit.word.accent === true;
+      const fillCol = isAccent ? (BRAND.caption_accent || '#ffd400') : (BRAND.caption_color || '#ffffff');
+
+      // Subtle pop on word onset (first 55ms)
+      const age = Math.max(0, t - hit.word.start);
+      const pop = age < 0.055 ? 1.0 + (1 - age / 0.055) * 0.09 : 1.0;
+
+      ctx.save();
+      ctx.translate(W * 0.5, capY);
+      ctx.scale(pop, pop);
+
+      let fontSize = Math.round(112 * scale);
+      ctx.font = `900 ${fontSize}px "DejaVu Sans", "Noto Sans CJK SC", sans-serif`;
+      while (ctx.measureText(txt).width > W * 0.86 && fontSize > 42 * scale) {
+        fontSize -= 4;
+        ctx.font = `900 ${fontSize}px "DejaVu Sans", "Noto Sans CJK SC", sans-serif`;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+
+      // Drop shadow + thick crisp black outline (RicksClips signature lower-middle caption)
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = Math.max(8, Math.round(fontSize * 0.22));
+      ctx.strokeText(txt, 0, Math.round(6 * scale));
+
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.19));
+      ctx.strokeText(txt, 0, 0);
+
+      ctx.fillStyle = fillCol;
+      ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
+
+    window.frame = function renderAtTime(t, cleanHud = false) {
+      const clampedT = Math.max(0, Math.min(DUR, t));
+      const bIdx = activeBeatIndex(clampedT);
+      const beat = BEATS[bIdx] || {
+        start: 0,
+        end: DUR,
+        shot: 'establish_wide',
+        light: 'warm_day',
+        world_event: 'normal',
+        poses: {},
+      };
+      const prevBeat = bIdx > 0 ? BEATS[bIdx - 1] : beat;
+      const localT = Math.max(0, clampedT - beat.start);
+      const beatDur = Math.max(0.25, (beat.end || DUR) - beat.start);
+      const beatProg = Math.min(1, localT / beatDur);
+
+      // 1. Smooth Lighting & "You see..." Deep-Blue Pivot Interpolation
+      const curL = LIGHT_PRESETS[beat.light || 'warm_day'] || LIGHT_PRESETS.warm_day;
+      const prevL = LIGHT_PRESETS[prevBeat.light || 'warm_day'] || LIGHT_PRESETS.warm_day;
+      const lBlend = bIdx === 0 ? 1.0 : Math.min(1.0, localT / 0.55);
+
+      scene.background.lerpColors(prevL.sky, curL.sky, lBlend);
+      scene.fog.color.lerpColors(prevL.fog, curL.fog, lBlend);
+      sunLight.color.lerpColors(prevL.sun, curL.sun, lBlend);
+      sunLight.intensity = lerp(prevL.sunInt, curL.sunInt, lBlend);
+      hemiLight.color.lerpColors(prevL.hemiSky, curL.hemiSky, lBlend);
+      hemiLight.groundColor.lerpColors(prevL.hemiGnd, curL.hemiGnd, lBlend);
+      hemiLight.intensity = lerp(prevL.hemiInt, curL.hemiInt, lBlend);
+      explainSpot.intensity = lerp(prevL.spotInt, curL.spotInt, lBlend);
+
+      // 2. Zero-Hard-Cut Ease-Out Whip-Pan + Continuous Slow Push-In Camera Choreography
+      const curShot = CAM_SHOTS[beat.shot || 'hero_low'] || CAM_SHOTS.hero_low;
+      const prevShot = CAM_SHOTS[prevBeat.shot || 'establish_wide'] || CAM_SHOTS.establish_wide;
+      const whipDur = beat.transition === 'slow' ? 0.85 : 0.34;
+      const whipK = bIdx === 0 ? 1.0 : easeOutQuint(localT / whipDur);
+
+      // Subtle whip-pan kinetic roll impulse during the fast pan burst
+      const whipImpulse = bIdx > 0 && localT < whipDur ? Math.sin((localT / whipDur) * Math.PI) * 0.045 : 0;
+
+      // Continuous slow push-in (+7% closer over the beat hold so no frame is ever dead frozen)
+      const pushFactor = 1.0 - beatProg * 0.075;
+
+      const cx = lerp(prevShot.pos[0], curShot.pos[0], whipK) * pushFactor;
+      const cy = lerp(prevShot.pos[1], curShot.pos[1], whipK);
+      const cz = lerp(prevShot.pos[2], curShot.pos[2], whipK) * pushFactor;
+      const lx = lerp(prevShot.look[0], curShot.look[0], whipK);
+      const ly = lerp(prevShot.look[1], curShot.look[1], whipK);
+      const lz = lerp(prevShot.look[2], curShot.look[2], whipK);
+
+      camera.fov = lerp(prevShot.fov, curShot.fov, whipK);
+      camera.updateProjectionMatrix();
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      camera.rotation.z += lerp(prevShot.roll || 0, curShot.roll || 0, whipK) + whipImpulse;
+
+      // 3. Update 3D World & Story Props
+      updateWorld(setName, worldDyn, beat.world_event || 'normal', clampedT);
+
+      // 4. Update 2.5D Puppet Cast Poses, Expressions & Speech Lip-Sync
+      const wordHit = activeWordAt(clampedT);
+      const speaker = beat.speaker || 'hero';
+      const defaultSlots = { hero: [0, 0, 0.8], doubter: [-1.85, 0, 0.5], extra: [1.9, 0, -0.6] };
+
+      for (const [cid, puppet] of Object.entries(puppets)) {
+        const pose = (beat.poses && beat.poses[cid]) || {};
+        const visible = pose.visible !== undefined ? pose.visible : (cid === 'hero' || pose.mood !== undefined);
+        puppet.group.visible = visible;
+        if (!visible) continue;
+
+        const pos = pose.pos || defaultSlots[cid] || [0, 0, 0];
+        puppet.group.position.set(pos[0], pos[1], pos[2]);
+
+        const isSpeaking = wordHit && speaker === cid;
+        const mouthPulse = isSpeaking ? 0.35 + 0.65 * Math.abs(Math.sin(clampedT * 26.0)) : 0;
+
+        puppet.setState({
+          mood: pose.mood || 'neutral',
+          action: pose.action || (isSpeaking ? 'talk' : 'idle'),
+          prop: pose.prop || 'none',
+          lookDir: pose.lookDir !== undefined ? pose.lookDir : (cid === 'doubter' ? 1 : -1),
+          mouthOpen: mouthPulse,
+        });
+        puppet.redraw(clampedT);
+        puppet.faceCamera(camera);
+      }
+
+      // 5. Render WebGL2 3D pass + Composite 2D Comic Overlays & Word Captions
+      renderer.render(scene, camera);
+      outCtx.clearRect(0, 0, W, H);
+      outCtx.drawImage(renderer.domElement, 0, 0, W, H);
+
+      const uiScale = W / 1080;
+      if (!cleanHud) {
+        drawComicOverlays(outCtx, beat, localT, uiScale);
+        drawWordCaptions(outCtx, clampedT, uiScale);
+      }
+
+      return outCanvas.toDataURL('image/jpeg', 0.92);
+    };
+
+    // Interactive Preview Player when opened in browser (?preview=1)
+    if (PREVIEW) {
+      const hud = document.getElementById('hud-controls');
+      const btn = document.getElementById('btn-play');
+      const scrub = document.getElementById('scrub');
+      const timeLbl = document.getElementById('hud-time');
+      hud.style.display = 'flex';
+      scrub.max = String(DUR);
+
+      let audio = null;
+      if (JOB.audio_url) {
+        audio = new Audio(JOB.audio_url);
+      }
+
+      let playing = true;
+      let startWall = performance.now();
+      let curT = 0;
+
+      btn.onclick = () => {
+        playing = !playing;
+        btn.textContent = playing ? 'Pause' : 'Play';
+        if (audio) {
+          if (playing) { audio.currentTime = curT; audio.play().catch(() => {}); }
+          else audio.pause();
+        }
+        startWall = performance.now() - curT * 1000;
+      };
+
+      scrub.oninput = () => {
+        curT = parseFloat(scrub.value);
+        startWall = performance.now() - curT * 1000;
+        if (audio) audio.currentTime = curT;
+        window.frame(curT);
+        timeLbl.textContent = `${curT.toFixed(1)}s / ${DUR.toFixed(1)}s`;
+      };
+
+      const tick = (now) => {
+        if (playing) {
+          curT = audio && !audio.paused ? audio.currentTime : ((now - startWall) / 1000) % DUR;
+          scrub.value = String(curT);
+          window.frame(curT);
+          timeLbl.textContent = `${curT.toFixed(1)}s / ${DUR.toFixed(1)}s`;
+        }
+        requestAnimationFrame(tick);
+      };
+      window.frame(0);
+      requestAnimationFrame(tick);
+    } else {
+      window.frame(0);
+    }
+
+    window.ready = true;
+  </script>
+</body>
+</html>
