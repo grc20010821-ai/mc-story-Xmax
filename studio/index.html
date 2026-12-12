@@ -94,6 +94,9 @@
     <button class="btn-sm" onclick="loadState()">↻ 刷新成片库</button>
   </header>
 
+  <h2 style="margin-bottom: 14px; font-size: 19px;">▶️ 已渲染成片播放器（点击直接播放 / 下载 MP4 / 查看 12 宫格全 PBR 质检 / 3D 实时机位预览）</h2>
+  <div id="gallery" class="gallery" style="margin-bottom: 28px;"></div>
+
   <div class="grid-top">
     <div class="card">
       <h2>🚀 一键全英文电影级渲染 (Cinema A+B Pipeline)</h2>
@@ -129,9 +132,6 @@
       </div>
     </div>
   </div>
-
-  <h2 style="margin-bottom: 16px; font-size: 19px;">📦 已渲染矩阵成片库（支持直接播放、3D 实时机位预览、一键复制标题/置顶评论）</h2>
-  <div id="gallery" class="gallery"></div>
 
   <script>
     let STATE = { channels: [], stories: [], outputs: [], jobs: [] };
@@ -198,12 +198,12 @@
     function renderGallery() {
       const box = document.getElementById('gallery');
       if (!STATE.outputs.length) {
-        box.innerHTML = `<div class="card" style="grid-column: 1/-1; color: var(--muted);">暂无已渲染成片，点击上方按钮一键渲染你的第一批矩阵短视频！</div>`;
+        box.innerHTML = `<div class="card" style="grid-column: 1/-1; color: var(--muted);">暂无已渲染成片，点击下方按钮一键渲染你的第一批矩阵短视频！</div>`;
         return;
       }
       box.innerHTML = STATE.outputs.map((o, i) => `
         <div class="vid-card">
-          <video controls preload="metadata" poster="${o.cover_url}" src="${o.video_url}"></video>
+          <video controls playsinline preload="metadata" poster="${o.cover_url}" src="${o.video_url}"></video>
           <div class="vid-body">
             <div class="vid-head">
               <b style="font-size:14px;">${o.channel_name}</b>
@@ -211,6 +211,7 @@
             </div>
             <div style="font-size:13.5px; font-weight:700; color:#e2e8f0;">${o.title}</div>
             <div class="copy-row">
+              <a class="btn-sm" href="${o.video_url}" download="${o.slug}_${o.channel_id}.mp4" style="border-color: var(--green); color: var(--green); font-weight: 700;">⬇️ 下载 MP4</a>
               <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].title, '标题')">📋 复制标题</button>
               <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].description, '简介+标签')">🏷️ 复制简介标签</button>
               <button class="btn-sm" onclick="copyText(STATE.outputs[${i}].pinned_comment, '置顶评论')">💬 复制置顶评论</button>

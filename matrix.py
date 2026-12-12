@@ -309,6 +309,45 @@ def _scan_existing_outputs() -> list[dict[str, Any]]:
 
 
 class StudioHandler(http.server.SimpleHTTPRequestHandler):
+    def _serve_range_file(self, file_path: pathlib.Path) -> None:
+        size = file_path.stat().st_size
+        rng = self.headers.get("Range", "")
+        ctype = self.guess_type(str(file_path))
+        if rng.startswith("bytes="):
+            spec = rng.replace("bytes=", "").strip().split(",")[0]
+            start_s, _, end_s = spec.partition("-")
+            start = int(start_s) if start_s else 0
+            end = int(end_s) if end_s else size - 1
+            end = min(end, size - 1)
+            length = max(0, end - start + 1)
+            self.send_response(206)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Content-Length", str(length))
+            self.end_headers()
+            with open(file_path, "rb") as f:
+                f.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = f.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(size))
+        self.end_headers()
+        with open(file_path, "rb") as f:
+            while True:
+                chunk = f.read(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/" or parsed.path == "/studio":
@@ -341,6 +380,11 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(raw)
             return
+        if parsed.path.endswith((".mp4", ".wav", ".mp3")):
+            rel = urllib.parse.unquote(parsed.path.lstrip("/"))
+            target = (PROJECT_ROOT / rel).resolve()
+            if target.is_file() and PROJECT_ROOT.resolve() in target.parents:
+                return self._serve_range_file(target)
         return super().do_GET()
 
     def do_POST(self) -> None:
@@ -349,7 +393,7 @@ class StudioHandler(http.server.SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             story_rel = body.get("story", "stories/spike_steering_paradox.json")
-            cids = body.get("channels") or ["us_paradox_main"]
+            cids = body.get("channels") or ["us_paradox_lab"]
             quality = body.get("quality", "standard")
             job_id = f"job_{int(time.time() * 1000)}"
             STUDIO_JOBS[job_id] = {
