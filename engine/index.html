@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>mc-story-Xmax v2 Cinema 2.5D/3D Renderer</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/",
+        "postprocessing": "/node_modules/postprocessing/build/index.js"
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #090d16; overflow: hidden; font-family: "DejaVu Sans", system-ui, sans-serif; }
+    #stage-wrap { display: flex; align-items: center; justify-content: center; width: 100vw; height: 100vh; position: relative; }
+    #out-canvas { background: #000; box-shadow: 0 16px 56px rgba(0,0,0,0.75); max-height: 100vh; max-width: 100vw; }
+    #hud-controls {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc; padding: 10px 18px;
+      border-radius: 999px; display: none; gap: 12px; align-items: center;
+      border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(10px); z-index: 20;
+    }
+    #hud-controls button {
+      background: #2563eb; color: #fff; border: none; border-radius: 999px;
+      padding: 6px 14px; font-weight: 700; cursor: pointer;
+    }
+    #hud-controls input[type="range"] { width: 260px; }
+    #hud-time { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 96px; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="out-canvas"></canvas>
+  </div>
+  <div id="hud-controls">
+    <button id="btn-play">Pause</button>
+    <input id="scrub" type="range" min="0" max="60" step="0.033" value="0" />
+    <span id="hud-time">0.0s / 0.0s</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { Puppet25D } from './puppet25d.js';
+    import { buildWorldV2, updateWorldV2 } from './worlds_v2.js';
+    import { createCinemaPost } from './post_cinema.js';
+
+    const params = new URLSearchParams(location.search);
+    const W = parseInt(params.get('w') || '1080', 10);
+    const H = parseInt(params.get('h') || '1920', 10);
+    const JOB_URL = params.get('job') || '/engine/demo_job.json';
+    const PREVIEW = params.get('preview') === '1';
+    const NO_CAPTIONS = params.get('nocap') === '1';
+    const FAST_GL = params.get('fastgl') === '1';
+    const FAST_VID = params.get('fastvid') === '1';
+
+    const outCanvas = document.getElementById('out-canvas');
+    outCanvas.width = W;
+    outCanvas.height = H;
+    const outCtx = outCanvas.getContext('2d');
+
+    // WebGL2 Renderer (Auto-switches full 4K shadow + full-res post on RTX 3070 Ti GPU vs lean fast mode on headless CPU)
+    const renderer = new THREE.WebGLRenderer({
+      antialias: false, // Hardware MSAA/SMAA used in full cinema mode; avoids 4x software MSAA cost on CPU VMs
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
+    });
+    const glCtx = renderer.getContext();
+    const dbgExt = glCtx.getExtension('WEBGL_debug_renderer_info');
+    const glVendor = dbgExt ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL)) : '';
+    const isSoftwareGL = FAST_GL || /SwiftShader|llvmpipe|Software/i.test(glVendor);
+    const directFastCPU = isSoftwareGL && FAST_VID;
+
+    const glScale = directFastCPU ? 0.44 : (isSoftwareGL ? 0.72 : 1.0);
+    const glW = Math.round(W * glScale);
+    const glH = Math.round(H * glScale);
+    renderer.setSize(glW, glH, false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = !isSoftwareGL;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = directFastCPU ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    renderer.toneMappingExposure = 0.96;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, W / H, 0.25, 220);
+
+    // Real PBR Environment Reflections (100% active on RTX 3070 Ti GPU & 12-panel Stills QA!)
+    if (!directFastCPU) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.38;
+    }
+
+    // Measured RicksClips Key + Hemisphere + Rim + "You see," Spotlight Rig
+    const hemiLight = new THREE.HemisphereLight('#c8e4ff', '#4a3b2e', 0.68);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight('#ffd29a', 1.80);
+    sunLight.position.set(14, 24, 15);
+    sunLight.castShadow = !isSoftwareGL;
+    if (!isSoftwareGL) {
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 80;
+      const sd = 20;
+      sunLight.shadow.camera.left = -sd;
+      sunLight.shadow.camera.right = sd;
+      sunLight.shadow.camera.top = sd;
+      sunLight.shadow.camera.bottom = -sd;
+      sunLight.shadow.bias = -0.0004;
+    }
+    scene.add(sunLight);
+
+    // Subtle cool back rim light separates subjects from background
+    const rimLight = new THREE.DirectionalLight('#93c5fd', 0.55);
+    rimLight.position.set(-10, 12, -16);
+    scene.add(rimLight);
+
+    const explainSpot = new THREE.SpotLight('#fff3c4', 0.0, 34, Math.PI / 5.2, 0.45, 0.8);
+    explainSpot.position.set(0, 11.5, 4.2);
+    explainSpot.target.position.set(0, 1.3, 1.0);
+    scene.add(explainSpot);
+    scene.add(explainSpot.target);
+
+    scene.fog = new THREE.FogExp2('#b0d3ea', 0.0085);
+
+    const LIGHT_PRESETS = {
+      warm_day: {
+        skyTop: new THREE.Color('#2366b5'), skyMid: new THREE.Color('#74b9e6'), skyBot: new THREE.Color('#e8dec8'),
+        fog: new THREE.Color('#b6d6ec'), fogDens: 0.0075,
+        sun: new THREE.Color('#ffd39b'), sunInt: 1.78,
+        hemiSky: new THREE.Color('#cbe7fc'), hemiGnd: new THREE.Color('#524034'), hemiInt: 0.66,
+        spotInt: 0.0, spotConeOp: 0.0, sunShaftOp: 0.05,
+        charTint: new THREE.Color('#ffffff'), blueTint: 0.0, warm: 0.08, exp: 0.86,
+      },
+      tension_sunset: {
+        skyTop: new THREE.Color('#3b224a'), skyMid: new THREE.Color('#c85a38'), skyBot: new THREE.Color('#f4b459'),
+        fog: new THREE.Color('#b55f4c'), fogDens: 0.011,
+        sun: new THREE.Color('#ff9f38'), sunInt: 1.85,
+        hemiSky: new THREE.Color('#ffc980'), hemiGnd: new THREE.Color('#321e30'), hemiInt: 0.62,
+        spotInt: 0.0, spotConeOp: 0.0, sunShaftOp: 0.085,
+        charTint: new THREE.Color('#ffeed8'), blueTint: 0.05, warm: 0.16, exp: 0.88,
+      },
+      night_bolt: {
+        skyTop: new THREE.Color('#070e21'), skyMid: new THREE.Color('#122447'), skyBot: new THREE.Color('#1f345c'),
+        fog: new THREE.Color('#101e3d'), fogDens: 0.016,
+        sun: new THREE.Color('#93c5fd'), sunInt: 1.05,
+        hemiSky: new THREE.Color('#3b82f6'), hemiGnd: new THREE.Color('#0c1324'), hemiInt: 0.58,
+        spotInt: 7.5, spotConeOp: 0.075, sunShaftOp: 0.0,
+        charTint: new THREE.Color('#dbeafe'), blueTint: 0.62, warm: 0.02, exp: 0.90,
+      },
+      explain_blue: {
+        // Signature RicksClips "You see," midnight-blue spotlight reveal!
+        skyTop: new THREE.Color('#040a1f'), skyMid: new THREE.Color('#0a1940'), skyBot: new THREE.Color('#132a60'),
+        fog: new THREE.Color('#081536'), fogDens: 0.018,
+        sun: new THREE.Color('#60a5fa'), sunInt: 0.85,
+        hemiSky: new THREE.Color('#3b82f6'), hemiGnd: new THREE.Color('#080e22'), hemiInt: 0.56,
+        spotInt: 16.0, spotConeOp: 0.14, sunShaftOp: 0.0,
+        charTint: new THREE.Color('#eff6ff'), blueTint: 0.90, warm: 0.0, exp: 0.94,
+      },
+    };
+
+    // Measured motion.md symmetric ease-in-out curve (~22f smooth glide, zero harsh 3f snaps!)
+    const easeInOutCubic = (x) => {
+      const t = Math.max(0, Math.min(1, x));
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    const jobResp = await fetch(JOB_URL);
+    const JOB = await jobResp.json();
+    const CHANNEL = JOB.channel || {};
+    const BRAND = CHANNEL.brand || {};
+    const DUR = JOB.duration || 45.0;
+    const BEATS = JOB.beats || [];
+    const WORDS = JOB.words || [];
+    window.DUR = DUR;
+
+    const setName = JOB.world_set || 'city_street';
+    const { root: worldRoot, dynamic: worldDyn } = await buildWorldV2(
+      setName,
+      CHANNEL.world_stamp || 'NEW ALBION • EST. 1924',
+      JOB.custom_props || []
+    );
+    // On CPU-only cloud VMs (directFastCPU), swap heavy PBR GGX shader for fast Lambert (preserves 100% of colors/emissive/alpha & Blender beveled geometry; RTX GPU & Stills keep full PBR!)
+    if (directFastCPU) {
+      worldRoot.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        const swap = (m) => {
+          if (!m || !m.isMeshStandardMaterial) return m;
+          const lm = new THREE.MeshLambertMaterial({
+            color: m.color ? m.color.clone() : new THREE.Color('#ffffff'),
+            map: m.map || null,
+            emissive: m.emissive ? m.emissive.clone() : new THREE.Color('#000000'),
+            emissiveIntensity: m.emissiveIntensity ?? 1.0,
+            transparent: Boolean(m.transparent),
+            opacity: m.opacity ?? 1.0,
+            side: m.side,
+          });
+          lm.name = m.name;
+          return lm;
+        };
+        obj.material = Array.isArray(obj.material) ? obj.material.map(swap) : swap(obj.material);
+      });
+    }
+    scene.add(worldRoot);
+
+    // Build Cinema Post-Processing Stack (full 3D Ink + DOF + Bloom + ACES + SMAA on RTX GPU & Stills; direct ACES on CPU video)
+    const post = directFastCPU
+      ? {
+          setFocus() {},
+          setGrade({ exp = 0.95 }) { renderer.toneMappingExposure = exp * 1.12; },
+          render() { renderer.render(scene, camera); },
+        }
+      : createCinemaPost(renderer, scene, camera, glW, glH, { isSoftwareGL, fastVideo: false });
+
+    // Build v2 RicksClips 2.5D Acting Puppets
+    const puppets = {};
+    const castSpec = JOB.cast || {
+      hero: { hat: BRAND.hero_hat || 'cap_red_white', outfit: BRAND.hero_outfit || 'workshirt', primary: BRAND.hero_primary || '#1f9d8f', secondary: BRAND.hero_secondary || '#d9383a' },
+    };
+    for (const [cid, cspec] of Object.entries(castSpec)) {
+      const merged = cid === 'hero'
+        ? {
+            ...cspec,
+            id: cid,
+            hat: cspec.hat_override || BRAND.hero_hat || cspec.hat || 'cap_red_white',
+            outfit: cspec.outfit_override || BRAND.hero_outfit || cspec.outfit || 'workshirt',
+            primary: BRAND.hero_primary || cspec.primary || '#1f9d8f',
+            secondary: BRAND.hero_secondary || cspec.secondary || '#d9383a',
+          }
+        : { ...cspec, id: cid };
+      const p = new Puppet25D(merged);
+      scene.add(p.group);
+      puppets[cid] = p;
+    }
+
+    // 14 Cinematic Portrait Camera Presets with calibrated Depth-of-Field Bokeh (per depth.md!)
+    const CAM_SHOTS = {
+      establish_aerial:  { pos: [0.0, 5.4, 11.4], look: [0.0, 1.8, -1.5], fov: 44, roll: 0.0,   dofDist: 12.0, dofRange: 14.0, bokeh: 1.6 },
+      street_wide:       { pos: [-1.4, 2.4, 9.6], look: [0.6, 1.7, -1.0], fov: 42, roll: 0.0,   dofDist: 9.5,  dofRange: 8.5,  bokeh: 2.2 },
+      taxi_front_hero:   { pos: [1.8, 1.9, 6.2],  look: [2.2, 1.35, -0.5],fov: 38, roll: -0.02, dofDist: 6.8,  dofRange: 4.2,  bokeh: 3.4 },
+      taxi_cabin_close:  { pos: [2.2, 1.68, 3.3], look: [2.2, 1.48, -0.2],fov: 32, roll: 0.0,   dofDist: 3.6,  dofRange: 2.4,  bokeh: 4.2 },
+      crash_impact_low:  { pos: [-0.8, 1.4, 3.8], look: [2.2, 1.3, -2.5], fov: 42, roll: 0.065, dofDist: 6.5,  dofRange: 4.5,  bokeh: 3.2 },
+      chief_medium:      { pos: [-1.4, 2.0, 6.2], look: [-2.4, 1.85, 0.2],fov: 36, roll: 0.0,   dofDist: 6.2,  dofRange: 3.8,  bokeh: 3.6 },
+      spike_macro_insert:{ pos: [0.4, 2.25, 4.9], look: [0.0, 2.25, 1.8], fov: 35, roll: -0.04, dofDist: 3.1,  dofRange: 1.9,  bokeh: 4.8 },
+      workshop_bolt_side:{ pos: [-1.5, 1.9, 4.6], look: [1.2, 1.45, -0.2],fov: 37, roll: 0.03,  dofDist: 5.4,  dofRange: 3.6,  bokeh: 3.6 },
+      mob_crowd_wide:    { pos: [0.2, 2.35, 8.8], look: [-0.2, 1.75, 0.8],fov: 42, roll: 0.0,   dofDist: 8.2,  dofRange: 5.5,  bokeh: 2.8 },
+      office_two_shot:   { pos: [0.0, 2.05, 7.6], look: [-0.1, 1.8, 0.9], fov: 39, roll: 0.0,   dofDist: 6.9,  dofRange: 4.4,  bokeh: 3.2 },
+      doubter_reaction:  { pos: [-1.5, 2.0, 5.2], look: [-1.2, 1.9, 0.9], fov: 34, roll: -0.03, dofDist: 4.4,  dofRange: 2.8,  bokeh: 4.2 },
+      sign_low_tilt:     { pos: [-1.4, 2.35, 3.6], look: [-5.3, 4.15, -3.5],  fov: 45, roll: 0.035, dofDist: 8.2,  dofRange: 5.8,  bokeh: 2.2 },
+      explain_spotlight: { pos: [0.0, 2.25, 7.9],  look: [0.0, 1.65, 1.1],    fov: 41, roll: 0.0,  dofDist: 6.8,  dofRange: 4.0,  bokeh: 3.8 },
+      payoff_punch_cu:   { pos: [0.0, 2.05, 6.6],  look: [0.0, 1.85, 1.0],    fov: 39, roll: 0.0,  dofDist: 5.6,  dofRange: 3.4,  bokeh: 4.0 },
+    };
+
+    function activeBeatIndex(t) {
+      for (let i = BEATS.length - 1; i >= 0; i--) {
+        if (t >= BEATS[i].start) return i;
+      }
+      return 0;
+    }
+
+    function activeWordAt(t) {
+      for (let i = WORDS.length - 1; i >= 0; i--) {
+        if (t >= WORDS[i].start && t <= WORDS[i].end + 0.06) return { word: WORDS[i], index: i };
+      }
+      return null;
+    }
+
+    // Comic 2D VFX Overlays (speed lines, impact flash starburst, crisp callout pill badges)
+    function drawComicOverlays(ctx, beat, localT, scale) {
+      // 1. Optional 4-frame Comic Flash / Impact Starburst on crash or dramatic twist!
+      if (beat.vfx === 'impact_flash' && localT < 0.16) {
+        const a = (1 - localT / 0.16) * 0.65;
+        ctx.fillStyle = `rgba(255, 248, 214, ${a.toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 2. Dynamic Kinetic Anime Speed Lines on tense/high-speed/shocked beats!
+      if (beat.vfx === 'speed_lines') {
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.45);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 3 * scale;
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2 + Math.floor(localT * 18) * 0.13;
+          const r0 = W * (0.44 + (i % 3) * 0.06);
+          const r1 = H * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+          ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Punchy Pop-In Comic Callout Pill (only on hero/quote beats)
+      if (beat.badge && localT < Math.min(2.4, (beat.end - beat.start) * 0.92)) {
+        const pop = Math.min(1.0, localT / 0.12);
+        const s = (0.72 + Math.sin(pop * Math.PI * 0.65) * 0.32) * scale;
+        ctx.save();
+        ctx.translate(W * 0.5, H * 0.16);
+        ctx.scale(s, s);
+        ctx.font = '900 48px "DejaVu Sans", sans-serif';
+        const tw = ctx.measureText(beat.badge).width;
+        const bw = Math.max(170, tw + 74);
+        const bh = 86;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#241726';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh / 2, bw, bh, 22);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#18121a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(beat.badge, 0, 2);
+        ctx.restore();
+      }
+    }
+
+    // Crisp RicksClips Word-by-Word Burned-in Caption (measured lower-middle 69% H, hard swap, zero jitter!)
+    function drawWordCaptions(ctx, t, scale) {
+      if (NO_CAPTIONS) return;
+      const hit = activeWordAt(t);
+      if (!hit || !hit.word.text) return;
+
+      const txt = hit.word.text;
+      const capY = H * (BRAND.caption_y || 0.69);
+      const fillCol = hit.word.accent ? (BRAND.caption_accent || '#ffd400') : (BRAND.caption_color || '#ffffff');
+      const age = Math.max(0, t - hit.word.start);
+      const pop = age < 0.045 ? 1.0 + (1 - age / 0.045) * 0.07 : 1.0;
+
+      ctx.save();
+      ctx.translate(W * 0.5, capY);
+      ctx.scale(pop, pop);
+
+      let fontSize = Math.round(108 * scale);
+      ctx.font = `900 ${fontSize}px "DejaVu Sans", sans-serif`;
+      while (ctx.measureText(txt).width > W * 0.86 && fontSize > 44 * scale) {
+        fontSize -= 4;
+        ctx.font = `900 ${fontSize}px "DejaVu Sans", sans-serif`;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+
+      ctx.strokeStyle = 'rgba(0,0,0,0.48)';
+      ctx.lineWidth = Math.max(8, Math.round(fontSize * 0.22));
+      ctx.strokeText(txt, 0, Math.round(5 * scale));
+
+      ctx.strokeStyle = '#0e0c10';
+      ctx.lineWidth = Math.max(6, Math.round(fontSize * 0.18));
+      ctx.strokeText(txt, 0, 0);
+
+      ctx.fillStyle = fillCol;
+      ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    }
+
+    const tmpCharTint = new THREE.Color();
+
+    window.frame = function renderAtTime(t, cleanHud = false) {
+      const clampedT = Math.max(0, Math.min(DUR, t));
+      const bIdx = activeBeatIndex(clampedT);
+      const beat = BEATS[bIdx] || { start: 0, end: DUR, shot: 'establish_aerial', light: 'warm_day', poses: {} };
+      const prevBeat = bIdx > 0 ? BEATS[bIdx - 1] : beat;
+      const localT = Math.max(0, clampedT - beat.start);
+      const beatDur = Math.max(0.25, (beat.end || DUR) - beat.start);
+      const beatProg = Math.min(1, localT / beatDur);
+
+      // 1. Smooth Cinematic Lighting, Sky Gradient & Volumetric Shaft Interpolation
+      const curL = LIGHT_PRESETS[beat.light || 'warm_day'] || LIGHT_PRESETS.warm_day;
+      const prevL = LIGHT_PRESETS[prevBeat.light || 'warm_day'] || LIGHT_PRESETS.warm_day;
+      const lK = bIdx === 0 ? 1.0 : Math.min(1.0, localT / 0.52);
+
+      if (worldDyn.sky) {
+        worldDyn.sky.uniforms.uTop.value.lerpColors(prevL.skyTop, curL.skyTop, lK);
+        worldDyn.sky.uniforms.uMid.value.lerpColors(prevL.skyMid, curL.skyMid, lK);
+        worldDyn.sky.uniforms.uBot.value.lerpColors(prevL.skyBot, curL.skyBot, lK);
+      }
+      scene.fog.color.lerpColors(prevL.fog, curL.fog, lK);
+      scene.fog.density = lerp(prevL.fogDens, curL.fogDens, lK);
+      sunLight.color.lerpColors(prevL.sun, curL.sun, lK);
+      sunLight.intensity = lerp(prevL.sunInt, curL.sunInt, lK);
+      hemiLight.color.lerpColors(prevL.hemiSky, curL.hemiSky, lK);
+      hemiLight.groundColor.lerpColors(prevL.hemiGnd, curL.hemiGnd, lK);
+      hemiLight.intensity = lerp(prevL.hemiInt, curL.hemiInt, lK);
+      explainSpot.intensity = lerp(prevL.spotInt, curL.spotInt, lK);
+      if (worldDyn.spotCone) {
+        const op = lerp(prevL.spotConeOp, curL.spotConeOp, lK);
+        worldDyn.spotCone.uniforms.uOpacity.value = op;
+        worldDyn.spotCone.mesh.visible = op > 0.004;
+      }
+      if (worldDyn.sunShaft) {
+        const op = lerp(prevL.sunShaftOp, curL.sunShaftOp, lK);
+        worldDyn.sunShaft.uniforms.uOpacity.value = op;
+        worldDyn.sunShaft.mesh.visible = op > 0.004;
+      }
+      tmpCharTint.lerpColors(prevL.charTint, curL.charTint, lK);
+
+      // 2. Measured motion.md Symmetric Ease-In-Out Camera Glide (~0.68s) + Continuous Push-In + 6f Impact Kick!
+      const curShot = CAM_SHOTS[beat.shot || 'street_wide'] || CAM_SHOTS.street_wide;
+      const prevShot = CAM_SHOTS[prevBeat.shot || 'establish_aerial'] || CAM_SHOTS.establish_aerial;
+      const isHardCut = beat.cut === true;
+      const glideDur = beat.glide_s || 0.65;
+      const camK = (bIdx === 0 || isHardCut) ? 1.0 : easeInOutCubic(localT / glideDur);
+
+      // Continuous subtle alive push-in (0.14%/frame so zero frames ever feel dead static!)
+      const pushMul = 1.0 - beatProg * (beat.push_pct ?? 0.07);
+      const driftX = (beat.pan_x || 0) * beatProg;
+
+      // 6-frame alternating-sign camera impact shake on crashes/shouts/reveals!
+      let shakeX = 0, shakeY = 0;
+      if (beat.shake && localT < 0.24) {
+        const decay = 1.0 - localT / 0.24;
+        const sign = Math.floor(localT * 30) % 2 === 0 ? 1 : -1;
+        shakeX = sign * 0.16 * decay;
+        shakeY = -sign * 0.11 * decay;
+      }
+
+      camera.fov = lerp(prevShot.fov, curShot.fov, camK);
+      camera.updateProjectionMatrix();
+      camera.position.set(
+        lerp(prevShot.pos[0], curShot.pos[0], camK) + driftX + shakeX,
+        lerp(prevShot.pos[1], curShot.pos[1], camK) + shakeY,
+        lerp(prevShot.pos[2], curShot.pos[2], camK) * pushMul
+      );
+      camera.lookAt(
+        lerp(prevShot.look[0], curShot.look[0], camK) + driftX * 0.35,
+        lerp(prevShot.look[1], curShot.look[1], camK),
+        lerp(prevShot.look[2], curShot.look[2], camK)
+      );
+      camera.rotation.z += lerp(prevShot.roll || 0, curShot.roll || 0, camK);
+
+      // Update Shallow DOF Bokeh + Film Grade per frame
+      post.setFocus(
+        lerp(prevShot.dofDist, curShot.dofDist, camK),
+        lerp(prevShot.dofRange, curShot.dofRange, camK),
+        lerp(prevShot.bokeh, curShot.bokeh, camK)
+      );
+      post.setGrade({
+        exp: lerp(prevL.exp, curL.exp, lK),
+        contrast: BRAND.grade_contrast || 1.18,
+        sat: BRAND.grade_sat || 1.24,
+        warm: lerp(prevL.warm, curL.warm, lK),
+        blueTint: lerp(prevL.blueTint, curL.blueTint, lK),
+        vig: 0.30,
+        time: clampedT,
+      });
+
+      // 3. Update 3D GLB World & Traffic/Crash Choreography
+      updateWorldV2(setName, worldDyn, beat.world_event || 'normal', clampedT, localT);
+
+      // 4. Update v2 2.5D Cast Acting Poses, Scene Tinting & Voice Lip-Sync
+      const wordHit = activeWordAt(clampedT);
+      const speaker = beat.speaker || 'hero';
+      const defaultSlots = { hero: [0, 0, 1.0], doubter: [-1.4, 0, 0.9], driver: [2.35, 0.12, 0.2], crowd1: [-2.6, 0, 0.5] };
+
+      for (const [cid, puppet] of Object.entries(puppets)) {
+        const pose = (beat.poses && beat.poses[cid]) || {};
+        const visible = pose.visible !== undefined ? pose.visible : (cid === 'hero' && Object.keys(beat.poses || {}).length === 0);
+        puppet.group.visible = visible;
+        if (!visible) continue;
+
+        // If puppet rides inside the hero yellow taxi, track the taxi's live 3D position!
+        if (pose.mount === 'hero_taxi' && worldDyn.heroTaxi) {
+          puppet.group.position.set(
+            worldDyn.heroTaxi.position.x - 0.36,
+            worldDyn.heroTaxi.position.y + 0.34,
+            worldDyn.heroTaxi.position.z + 0.25
+          );
+          puppet.group.scale.setScalar(0.60);
+        } else {
+          const p0 = pose.pos || defaultSlots[cid] || [0, 0, 0];
+          const p1 = pose.pos_end || p0;
+          puppet.group.position.set(
+            lerp(p0[0], p1[0], beatProg),
+            lerp(p0[1], p1[1], beatProg),
+            lerp(p0[2], p1[2], beatProg)
+          );
+          puppet.group.scale.setScalar(pose.scale || 1.0);
+        }
+
+        const isSpeaking = Boolean(wordHit && speaker === cid);
+        const mouthPulse = isSpeaking ? 0.32 + 0.68 * Math.abs(Math.sin(clampedT * 28.0)) : 0;
+
+        puppet.setSceneTint(tmpCharTint, beat.light === 'explain_blue' ? 0.22 : 0.12);
+        puppet.setState({
+          mood: pose.mood || 'neutral',
+          action: pose.action || (isSpeaking ? 'talk_gesturing' : 'idle'),
+          prop: pose.prop || 'none',
+          lookDir: pose.lookDir !== undefined ? pose.lookDir : (cid === 'doubter' ? 1 : -1),
+          mouthOpen: mouthPulse,
+        }, clampedT);
+        puppet.redraw(clampedT);
+        puppet.faceCamera(camera);
+      }
+
+      // 5. Render full Cinema Post-Processing Pass (3D Ink + DOF + Bloom + ACES + SMAA)
+      post.render();
+      outCtx.clearRect(0, 0, W, H);
+      outCtx.drawImage(renderer.domElement, 0, 0, W, H);
+
+      const uiScale = W / 1080;
+      if (!cleanHud) {
+        drawComicOverlays(outCtx, beat, localT, uiScale);
+        drawWordCaptions(outCtx, clampedT, uiScale);
+      }
+
+      return outCanvas.toDataURL('image/jpeg', 0.92);
+    };
+
+    if (PREVIEW) {
+      const hud = document.getElementById('hud-controls');
+      const btn = document.getElementById('btn-play');
+      const scrub = document.getElementById('scrub');
+      const timeLbl = document.getElementById('hud-time');
+      hud.style.display = 'flex';
+      scrub.max = String(DUR);
+      const audio = JOB.audio_url ? new Audio(JOB.audio_url) : null;
+      let playing = true, startWall = performance.now(), curT = 0;
+
+      btn.onclick = () => {
+        playing = !playing;
+        btn.textContent = playing ? 'Pause' : 'Play';
+        if (audio) { playing ? (audio.currentTime = curT, audio.play().catch(() => {})) : audio.pause(); }
+        startWall = performance.now() - curT * 1000;
+      };
+      scrub.oninput = () => {
+        curT = parseFloat(scrub.value);
+        startWall = performance.now() - curT * 1000;
+        if (audio) audio.currentTime = curT;
+        window.frame(curT);
+        timeLbl.textContent = `${curT.toFixed(1)}s / ${DUR.toFixed(1)}s`;
+      };
+      const tick = (now) => {
+        if (playing) {
+          curT = audio && !audio.paused ? audio.currentTime : ((now - startWall) / 1000) % DUR;
+          scrub.value = String(curT);
+          window.frame(curT);
+          timeLbl.textContent = `${curT.toFixed(1)}s / ${DUR.toFixed(1)}s`;
+        }
+        requestAnimationFrame(tick);
+      };
+      window.frame(0);
+      requestAnimationFrame(tick);
+    } else {
+      window.frame(0);
+    }
+
+    window.ready = true;
+  </script>
+</body>
+</html>

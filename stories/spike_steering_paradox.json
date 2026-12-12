@@ -1,0 +1,298 @@
+{
+  "slug": "spike_steering_paradox",
+  "topic_fact": "Economist Sam Peltzman's Risk Compensation Effect (1975) & Gordon Tullock's famous Steering Wheel Spike thought experiment.",
+  "world_set": "city_street",
+  "cast": {
+    "hero": {
+      "hat_override": "traffic_chief",
+      "outfit_override": "workshirt",
+      "mood": "deadpan"
+    },
+    "driver": {
+      "hat": "taxi_cap",
+      "outfit": "hoodie",
+      "primary": "#e07a5f",
+      "secondary": "#264653"
+    },
+    "doubter": {
+      "hat": "sheriff",
+      "outfit": "vest",
+      "primary": "#6d597a",
+      "secondary": "#d9383a"
+    },
+    "crowd1": {
+      "hat": "none",
+      "outfit": "hoodie",
+      "primary": "#3b82f6",
+      "secondary": "#1e293b"
+    }
+  },
+  "tracks": {
+    "en": {
+      "title": "The Steel Spike That Stopped Every Car Crash",
+      "cover_hook": "STEEL SPIKE = 0 CRASHES?!",
+      "description": "Why making cars feel dangerously unsafe actually makes drivers ten times safer — the Peltzman Effect explained in 55 seconds.",
+      "hashtags": ["#shorts", "#psychology", "#paradox", "#animation", "#facts"],
+      "pinned_comment": "Be honest: how slow would YOU drive if a 9-inch steel spike was aimed straight at your chest? 👀",
+      "narration": "If every car had a steel spike on the steering wheel, fewer people would die. You see, this city had the worst drivers in the country, and their traffic chief had tried everything. He forced everyone to buckle up, and somehow the crashes didn't budge. So he gave every taxi brand-new brakes, and those taxis crashed just as much as before. So one night, he walks down the street car by car and bolts a nine-inch steel spike right onto the center of every steering wheel, pointed dead at the driver's chest. By morning there's an angry mob outside his office screaming, are you insane? And he just says, give it a month. Right above that crowd hangs a sign counting the days since the last crash, and for twenty years it sat at zero. Now it ticks up to one, then ten, then thirty straight days without a scratch. You see, economists call this the Peltzman Effect. Every safety upgrade makes your brain feel a little safer, so you drive a little worse. Those seatbelts made people speed, and the taxis with better brakes just slammed on them later. But with a steel spike aimed at your chest, nobody tailgates, and everybody stops at yellow lights like they're red. Even the guy who's texted behind the wheel for ten years is driving with both hands at ten and two, with his seat pushed all the way back.",
+      "beats": [
+        {
+          "cue": "If every car",
+          "shot": "establish_aerial",
+          "light": "warm_day",
+          "world_event": "normal",
+          "badge": "0 CRASHES?!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.3, 0, 1.5], "mood": "smug", "action": "talk_gesturing", "prop": "spike", "lookDir": -1 },
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "neutral", "action": "driving_seat", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "this city had",
+          "shot": "street_wide",
+          "light": "warm_day",
+          "world_event": "tailgate_screech",
+          "vfx": "speed_lines",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "driving_seat", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "traffic chief had",
+          "shot": "chief_medium",
+          "light": "warm_day",
+          "world_event": "normal",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-2.4, 0, 0.2], "mood": "nervous", "action": "facepalm", "prop": "clipboard", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "forced everyone to",
+          "shot": "taxi_cabin_close",
+          "light": "warm_day",
+          "world_event": "tailgate_screech",
+          "speaker": "driver",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "driving_seat", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "crashes didn't",
+          "shot": "crash_impact_low",
+          "light": "warm_day",
+          "world_event": "crash_boom",
+          "shake": true,
+          "vfx": "impact_flash",
+          "badge": "CRASH!",
+          "speaker": "driver",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "shocked", "action": "shocked_jump", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "every taxi brand",
+          "shot": "taxi_front_hero",
+          "light": "warm_day",
+          "world_event": "tailgate_screech",
+          "vfx": "speed_lines",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "driving_seat", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "taxis crashed just",
+          "shot": "crash_impact_low",
+          "light": "tension_sunset",
+          "world_event": "crash_boom",
+          "shake": true,
+          "vfx": "impact_flash",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "angry", "action": "angry_shout", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "one night he",
+          "shot": "workshop_bolt_side",
+          "light": "night_bolt",
+          "world_event": "bolting_night",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [0.4, 0, -0.3], "pos_end": [0.7, 0, -0.1], "mood": "deadpan", "action": "bolting_work", "prop": "wrench", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "bolts a nine",
+          "shot": "spike_macro_insert",
+          "light": "night_bolt",
+          "world_event": "wheel_closeup",
+          "shake": true,
+          "badge": "9-INCH STEEL SPIKE!",
+          "speaker": "hero",
+          "poses": {}
+        },
+        {
+          "cue": "pointed dead at",
+          "shot": "taxi_cabin_close",
+          "light": "night_bolt",
+          "world_event": "terrified_drive",
+          "speaker": "driver",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "terrified", "action": "driving_terrified", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "By morning",
+          "shot": "mob_crowd_wide",
+          "light": "tension_sunset",
+          "world_event": "spike_installed",
+          "speaker": "doubter",
+          "poses": {
+            "hero": { "visible": true, "pos": [1.3, 0, 0.8], "mood": "deadpan", "action": "smug_lean", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-0.8, 0, 0.9], "mood": "angry", "action": "angry_shout", "prop": "megaphone", "lookDir": 1 },
+            "crowd1": { "visible": true, "pos": [-2.1, 0, 0.4], "mood": "angry", "action": "crowd_protest", "prop": "protest_sign", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "are you insane",
+          "shot": "doubter_reaction",
+          "light": "tension_sunset",
+          "world_event": "spike_installed",
+          "shake": true,
+          "badge": "\"ARE YOU INSANE?!\"",
+          "speaker": "doubter",
+          "poses": {
+            "doubter": { "visible": true, "pos": [-1.1, 0, 0.9], "mood": "angry", "action": "angry_shout", "prop": "megaphone", "lookDir": 1 },
+            "crowd1": { "visible": true, "pos": [-2.3, 0, 0.3], "mood": "shocked", "action": "crowd_protest", "prop": "protest_sign", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "give it a month",
+          "shot": "office_two_shot",
+          "light": "tension_sunset",
+          "world_event": "spike_installed",
+          "badge": "\"GIVE IT A MONTH.\"",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [0.95, 0, 0.9], "mood": "smug", "action": "smug_lean", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-1.05, 0, 0.9], "mood": "angry", "action": "idle", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "Right above that",
+          "shot": "sign_low_tilt",
+          "light": "warm_day",
+          "world_event": "normal",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "neutral", "action": "point_up", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "ticks up to one",
+          "shot": "sign_low_tilt",
+          "light": "warm_day",
+          "world_event": "tick_one",
+          "shake": true,
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "smug", "action": "point_up", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "then ten",
+          "shot": "sign_low_tilt",
+          "light": "warm_day",
+          "world_event": "tick_ten",
+          "shake": true,
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "smug", "action": "point_up", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "thirty straight",
+          "shot": "sign_low_tilt",
+          "light": "warm_day",
+          "world_event": "zero_crashes",
+          "vfx": "impact_flash",
+          "badge": "30 DAYS: ZERO!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-3.8, 0, -1.5], "mood": "smug", "action": "point_up", "lookDir": -1 },
+            "doubter": { "visible": true, "pos": [-2.2, 0, -1.1], "mood": "shocked", "action": "shocked_jump", "lookDir": -1 }
+          }
+        },
+        {
+          "cue": "You see economists",
+          "shot": "explain_spotlight",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "badge": "THE PELTZMAN EFFECT",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.68, 0, 1.1], "mood": "neutral", "action": "talk_gesturing", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "Every safety upgrade",
+          "shot": "explain_spotlight",
+          "light": "explain_blue",
+          "world_event": "analogy_show",
+          "pan_x": 0.45,
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.68, 0, 1.1], "mood": "smug", "action": "talk_gesturing", "prop": "clipboard", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "seatbelts made",
+          "shot": "taxi_front_hero",
+          "light": "explain_blue",
+          "world_event": "tailgate_screech",
+          "vfx": "speed_lines",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "smug", "action": "texting_driving", "prop": "phone", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "But with a steel",
+          "shot": "taxi_front_hero",
+          "light": "warm_day",
+          "world_event": "safe_stop",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "terrified", "action": "driving_terrified", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "Even the guy",
+          "shot": "taxi_cabin_close",
+          "light": "warm_day",
+          "world_event": "terrified_drive",
+          "speaker": "hero",
+          "poses": {
+            "driver": { "visible": true, "mount": "hero_taxi", "mood": "terrified", "action": "driving_terrified", "lookDir": 1 }
+          }
+        },
+        {
+          "cue": "hands at ten",
+          "shot": "payoff_punch_cu",
+          "light": "warm_day",
+          "world_event": "terrified_drive",
+          "badge": "10 AND 2!",
+          "speaker": "hero",
+          "poses": {
+            "hero": { "visible": true, "pos": [-0.56, 0, 1.05], "mood": "smug", "action": "talk_gesturing", "prop": "spike", "lookDir": 1 },
+            "driver": { "visible": true, "pos": [0.56, 0, 1.0], "mood": "terrified", "action": "driving_terrified", "lookDir": -1 }
+          }
+        }
+      ]
+    }
+  }
+}

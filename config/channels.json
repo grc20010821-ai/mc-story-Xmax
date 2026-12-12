@@ -1,0 +1,100 @@
+{
+  "channels": {
+    "us_paradox_lab": {
+      "id": "us_paradox_lab",
+      "name": "Paradox Lab",
+      "niche": "Behavioral Psychology, Cognitive Traps & Everyday Science Paradoxes",
+      "language": "en",
+      "platforms": ["YouTube Shorts", "TikTok", "Instagram Reels"],
+      "world_stamp": "NEW ALBION • EST. 1924",
+      "voice": {
+        "provider": "auto",
+        "elevenlabs_voice_id": "",
+        "elevenlabs_model": "eleven_turbo_v2_5",
+        "edge_voice": "en-US-AndrewMultilingualNeural",
+        "rate": "+12%",
+        "pitch": "+0Hz",
+        "max_silence_s": 0.16,
+        "keep_silence_s": 0.06
+      },
+      "brand": {
+        "hero_hat": "cap_red_white",
+        "hero_outfit": "workshirt",
+        "hero_primary": "#1f9d8f",
+        "hero_secondary": "#d9383a",
+        "caption_y": 0.69,
+        "caption_color": "#ffffff",
+        "caption_accent": "#ffd400",
+        "grade_warmth": 0.08,
+        "grade_contrast": 1.18,
+        "grade_sat": 1.24,
+        "music_style": "pizzicato_march",
+        "music_bpm": 124
+      }
+    },
+    "us_odd_history": {
+      "id": "us_odd_history",
+      "name": "Odd History Files",
+      "niche": "Bizarre Military Inventions, Maritime Tricks & Forgotten Engineering",
+      "language": "en",
+      "platforms": ["YouTube Shorts", "TikTok"],
+      "world_stamp": "IRONPORT ARCHIVE • 1898",
+      "voice": {
+        "provider": "auto",
+        "elevenlabs_voice_id": "",
+        "elevenlabs_model": "eleven_turbo_v2_5",
+        "edge_voice": "en-US-BrianMultilingualNeural",
+        "rate": "+12%",
+        "pitch": "-1Hz",
+        "max_silence_s": 0.16,
+        "keep_silence_s": 0.06
+      },
+      "brand": {
+        "hero_hat": "goggles",
+        "hero_outfit": "vest",
+        "hero_primary": "#d6772a",
+        "hero_secondary": "#2f3e5c",
+        "caption_y": 0.69,
+        "caption_color": "#ffffff",
+        "caption_accent": "#ffb703",
+        "grade_warmth": 0.12,
+        "grade_contrast": 1.2,
+        "grade_sat": 1.22,
+        "music_style": "snare_drive",
+        "music_bpm": 128
+      }
+    },
+    "us_wild_heists": {
+      "id": "us_wild_heists",
+      "name": "Wild Heist Vault",
+      "niche": "Absurd Real Heists, Con Artists & Outrageous Loopholes",
+      "language": "en",
+      "platforms": ["YouTube Shorts", "TikTok", "Instagram Reels"],
+      "world_stamp": "COBBLE FALLS • EST. 1921",
+      "voice": {
+        "provider": "auto",
+        "elevenlabs_voice_id": "",
+        "elevenlabs_model": "eleven_turbo_v2_5",
+        "edge_voice": "en-US-ChristopherNeural",
+        "rate": "+13%",
+        "pitch": "-1Hz",
+        "max_silence_s": 0.15,
+        "keep_silence_s": 0.06
+      },
+      "brand": {
+        "hero_hat": "beret",
+        "hero_outfit": "hoodie",
+        "hero_primary": "#4f6d9a",
+        "hero_secondary": "#e07a5f",
+        "caption_y": 0.69,
+        "caption_color": "#ffffff",
+        "caption_accent": "#38bdf8",
+        "grade_warmth": 0.06,
+        "grade_contrast": 1.22,
+        "grade_sat": 1.2,
+        "music_style": "mystery_pluck",
+        "music_bpm": 122
+      }
+    }
+  }
+}
